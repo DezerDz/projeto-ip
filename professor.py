@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pygame
 
 COR_ROUPA = (109, 53, 140)
@@ -12,6 +14,12 @@ class Professor:
         self.area_interacao = self.rect.inflate(96, 24)
         self.tipo_item = tipo_item
         self.resgatado = False
+        pasta = Path(__file__).resolve().parent / "assets" / "sprites" / "professores"
+        self.imagens = {}
+        for estado in ("amarrado", "livre"):
+            imagem = pygame.image.load(str(pasta / f"professor_01_{estado}.png")).convert_alpha()
+            self.imagens[estado] = pygame.transform.smoothscale(imagem, (29, 88))
+
 
     def pode_resgatar(self, rect_aluno):
         return not self.resgatado and self.area_interacao.colliderect(rect_aluno)
@@ -24,13 +32,9 @@ class Professor:
         self.resgatado = True
 
     def desenhar(self, tela, camerax, rect_aluno, aviso_resgate):
-        if self.resgatado:
-            return
-
         rect = self.rect.move(-camerax, 0)
-        corpo = pygame.Rect(rect.x, rect.y + 24, rect.width, rect.height - 24)
-        pygame.draw.rect(tela, COR_ROUPA, corpo, border_radius=6)
-        pygame.draw.circle(tela, COR_PELE, (rect.centerx, rect.y + 13), 12)
+        imagem = self.imagens["livre" if self.resgatado else "amarrado"]
+        tela.blit(imagem, imagem.get_rect(midbottom=rect.midbottom))
 
         if self.pode_resgatar(rect_aluno):
             aviso_rect = aviso_resgate.get_rect(midbottom=(rect.centerx, rect.top - 8))
