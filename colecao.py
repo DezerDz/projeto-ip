@@ -26,16 +26,21 @@ class Colecao:
     def adicionar(self, tipo):
         self.quantidades[tipo] += 1
 
-    def desenhar(self, tela):
+    def nome_item(self, tipo):
+        return ANOTACOES[tipo][0]
+
+    def desenhar(self, tela, destaque=None):
         x = 16
 
         for tipo, (nome, _) in ANOTACOES.items():
             icone = self.icones[tipo]
             texto = self.fonte.render(f"{nome}: {self.quantidades[tipo]}", True, (255, 255, 255))
             largura = icone.get_width() + texto.get_width() + 28
-            fundo = pygame.Rect(x, 16, largura, 44)
+            fundo = pygame.Rect(x, 56, largura, 44)
 
             pygame.draw.rect(tela, (36, 32, 55), fundo, border_radius=8)
+            if tipo == destaque:
+                pygame.draw.rect(tela, (226, 187, 91), fundo, 2, border_radius=8)
             tela.blit(icone, (x + 8, fundo.centery - icone.get_height() // 2))
             texto_rect = texto.get_rect(midleft=(x + 16 + icone.get_width(), fundo.centery))
             tela.blit(texto, texto_rect)
