@@ -105,6 +105,23 @@ class Aluno:
                 return
 
 
+    def bloquear_paredes(self, paredes):
+        for parede in paredes:
+            if self.get_rect().colliderect(parede):
+                if self.velocidade_x > 0:
+                    self.x = parede.left - self.largura / 2
+                elif self.velocidade_x < 0:
+                    self.x = parede.right + self.largura / 2
+
+
+    def tocou_perigo(self, perigos):
+        caixa = self.get_rect().inflate(-12, -8)
+        for perigo in perigos:
+            if caixa.colliderect(perigo):
+                return True
+        return False
+
+
     def limitar_bordas(self, largura_mundo):
         metade = self.largura / 2
         if self.x < metade:
@@ -112,12 +129,14 @@ class Aluno:
         if self.x > largura_mundo - metade:
             self.x = largura_mundo - metade
 
-    def update(self, dt, superficies, largura_mundo):
+    def update(self, dt, superficies, largura_mundo, paredes=()):
         self.mover()
         self.aplicar_gravidade(dt)
 
-        y_antes = self.y
         self.x += self.velocidade_x * dt
+        self.bloquear_paredes(paredes)
+
+        y_antes = self.y
         self.y += self.velocidade_y * dt
 
         self.checar_colisao(y_antes, superficies)
