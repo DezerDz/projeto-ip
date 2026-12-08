@@ -4,12 +4,12 @@ import pygame
 
 class Cenario:
 
-  def __init__(self, largura, altura):
+  def __init__(self, largura, altura, largura_mundo=None):
     self.largura = largura
     self.altura = altura
 
     # o cenário é maior que a tela para permitir a movimentação
-    self.larguradomundo = largura * 3
+    self.larguradomundo = largura_mundo if largura_mundo is not None else largura * 3
 
     # cores usadas no céu
     self.corceu = (91, 170, 225)
@@ -28,6 +28,8 @@ class Cenario:
     self.chao = pygame.Rect(
         0, altura - self.alturadochao, self.larguradomundo, self.alturadochao
     )
+    self.pisos = [self.chao]
+    self.areas_sem_vegetacao = []
 
     # posições das plataformas
     self.plataformas = [
@@ -237,6 +239,10 @@ class Cenario:
 
     # árvores espalhadas pelo cenário
     for x, escala in self.arvores:
+      if not any(piso.left + 45 <= x <= piso.right - 45 for piso in self.pisos):
+        continue
+      if any(area.left - 65 <= x <= area.right + 65 for area in self.areas_sem_vegetacao):
+        continue
       posicaox = int(x - self.camerax)
 
       if -100 < posicaox < self.largura + 100:
@@ -244,6 +250,10 @@ class Cenario:
 
     # pequenos traços para representar a grama
     for x in range(25, self.larguradomundo, 65):
+      if not any(piso.left + 8 <= x <= piso.right - 8 for piso in self.pisos):
+        continue
+      if any(area.left - 8 <= x <= area.right + 8 for area in self.areas_sem_vegetacao):
+        continue
       posicaox = x - self.camerax
 
       if -20 < posicaox < self.largura + 20:
@@ -268,6 +278,10 @@ class Cenario:
 
     # algumas flores para deixar o chão menos vazio
     for x in range(100, self.larguradomundo, 240):
+      if not any(piso.left + 8 <= x <= piso.right - 8 for piso in self.pisos):
+        continue
+      if any(area.left - 8 <= x <= area.right + 8 for area in self.areas_sem_vegetacao):
+        continue
       posicaox = x - self.camerax
 
       if -20 < posicaox < self.largura + 20:
@@ -335,11 +349,11 @@ class Cenario:
       pygame.draw.rect(tela, self.corterra, posicao)
 
       # alguns pontos para quebrar a aparência lisa
-      pygame.draw.circle(tela, (160, 95, 55), (posicao.x + 40, posicao.y + 17), 3)
+      pygame.draw.circle(tela, (160, 95, 55), (posicao.x + posicao.width // 5, posicao.y + 17), 3)
 
-      pygame.draw.circle(tela, (90, 50, 30), (posicao.x + 120, posicao.y + 17), 3)
+      pygame.draw.circle(tela, (90, 50, 30), (posicao.x + posicao.width // 2, posicao.y + 17), 3)
 
-      pygame.draw.circle(tela, (160, 95, 55), (posicao.x + 185, posicao.y + 17), 3)
+      pygame.draw.circle(tela, (160, 95, 55), (posicao.x + posicao.width * 4 // 5, posicao.y + 17), 3)
 
       # grama na parte de cima da plataforma
       pygame.draw.rect(tela, self.corgrama, (posicao.x, posicao.y, posicao.width, 8))
