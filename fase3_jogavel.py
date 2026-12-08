@@ -4,6 +4,7 @@ import argparse
 import math
 import pygame
 from aluno import Aluno
+from combate_dikastis import CombateDikastis
 
 ROOT = Path(__file__).resolve().parent
 WIDTH, HEIGHT, WORLD = 1280, 720, 2460
@@ -58,10 +59,13 @@ class Fase3:
             im = pygame.image.load(str(ROOT / "assets/sprites/anotacoes" / (nome + ".png"))).convert_alpha()
             im = im.subsurface(im.get_bounding_rect())
             self.icons[nome] = pygame.transform.smoothscale(im, (30, 36))
-        path = ROOT / "assets/sprites/boss/dikastis_normal.png"
-        im = pygame.image.load(str(path)).convert_alpha()
-        im = im.subsurface(im.get_bounding_rect())
-        self.boss = pygame.transform.smoothscale(im, (round(im.get_width() * 174 / im.get_height()), 174))
+        self.boss_sprites = {}
+        for estado in ("normal", "dano", "ataque"):
+            im = pygame.image.load(str(ROOT / f"assets/sprites/boss/dikastis_{estado}.png")).convert_alpha()
+            im = im.subsurface(im.get_bounding_rect())
+            self.boss_sprites[estado] = pygame.transform.smoothscale(
+                im, (round(im.get_width() * 174 / im.get_height()), 174))
+        self.boss = self.boss_sprites["normal"]
         self.reiniciar()
 
     def reiniciar(self):
@@ -82,6 +86,8 @@ class Fase3:
         self.mensagem = "Use a alavanca para chamar a plataforma."
         self.aviso_tempo = 4
         self.log = []
+        self.combate = CombateDikastis()
+        self.consultando_nota = False
 
     def avisar(self, texto):
         self.mensagem = texto
@@ -160,7 +166,32 @@ class Fase3:
     def update(self, dt, keys=(), esquerda=False, direita=False):
         if pygame.K_r in keys:
             self.reiniciar()
-        if self.estado == "derrota":
+        if self.estado in ("derrota", "vitoria"):
+            return
+        if self.estado == "arena" and pygame.K_e in keys:
+            self.estado = "combate"
+            self.aluno.velocidade_x = self.aluno.velocidade_y = 0
+            return
+        if self.estado == "combate":
+            if pygame.K_TAB in keys:
+                self.consultando_nota = not self.consultando_nota
+            if pygame.K_RETURN in keys:
+                self.combate.continuar()
+                self.consultando_nota = False
+                if self.combate.estado == "vitoria":
+                    self.estado = "vitoria"
+                    self.log.append("vitoria")
+                return
+            opcoes = ((pygame.K_1, pygame.K_KP1), (pygame.K_2, pygame.K_KP2), (pygame.K_3, pygame.K_KP3))
+            for indice, atalhos in enumerate(opcoes):
+                if any(k in keys for k in atalhos):
+                    acerto = self.combate.responder(indice)
+                    if acerto is False:
+                        self.vidas = max(0, self.vidas - 1)
+                        if self.vidas == 0:
+                            self.estado = "derrota"
+                    if acerto is not None:
+                        self.consultando_nota = False
             return
         self.tempo += dt
         self.aviso_tempo = max(0, self.aviso_tempo - dt)
@@ -242,7 +273,8 @@ class Fase3:
         for bx in (2120,2390):
             rect((79,54,73),(bx,150,18,190))
         if self.passagem_aberta:
-            tela.blit(self.boss,self.boss.get_rect(midbottom=(2300-c,340)))
+            sprite = self.boss_sprites[self.combate.sprite] if self.estado in ("combate", "derrota", "vitoria") else self.boss
+            tela.blit(sprite,sprite.get_rect(midbottom=(2300-c,340)))
         else:
             rect((45,47,63),(2015,125,445,215))
         rect((99,110,132),self.wall)
@@ -274,6 +306,18 @@ class Fase3:
             box=text.get_rect(center=(WIDTH//2,HEIGHT-34)).inflate(30,18)
             pygame.draw.rect(tela,(14,22,36),box,border_radius=9)
             tela.blit(text,text.get_rect(center=box.center))
+        if self.estado == "arena":
+            self.text(tela, "[E] Enfrentar Dikastis — três perguntas sobre suas anotações", (280, 660))
+        if self.estado == "combate":
+            self.combate.desenhar(tela, self.font, self.small)
+            if self.consultando_nota:
+                pygame.draw.rect(tela, (28, 45, 58), (135, 295, 1010, 57), border_radius=9)
+                self.text(tela, self.combate.pergunta["dica"], (150, 315), font=self.small)
+        if self.estado == "vitoria":
+            pygame.draw.rect(tela, (12, 18, 31), (250, 410, 780, 160), border_radius=14)
+            self.text(tela, "DIKASTIS DERROTADO!", (300, 430), (103, 227, 187), self.title)
+            self.text(tela, "As três anotações ajudaram você a vencer.", (300, 483))
+            self.text(tela, "R: reiniciar a fase   •   ESC: sair", (300, 530))
         if self.estado == "derrota":
             box=pygame.Rect(250,390,780,136)
             pygame.draw.rect(tela,(12,18,31),box,border_radius=14)
