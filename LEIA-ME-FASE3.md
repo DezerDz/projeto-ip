@@ -69,8 +69,8 @@ Cada acerto remove uma das três vidas de Dikastis e avança a pergunta.
 Cada erro remove uma vida do aluno e mantém a pergunta para nova tentativa.
 As vidas restantes da exploração são mantidas. Três acertos levam à vitória;
 sem vidas, há derrota. R reinicia toda a fase, inventário e combate.
-Os sprites normal, dano e ataque representam espera, acerto e erro.
-A vitória possui um painel provisório; a ilustração final ainda não foi integrada.
+Os sprites normal, dano e ataque representam espera, acerto e erro. O chefe flutua e pulsa; acertos provocam recuo, tremor e brilho. Erros acionam avanço do chefe, efeito de energia e reação visual do aluno. Cada reação dura 1,1 segundo e bloqueia novas respostas até terminar. Após o terceiro acerto e ENTER, o chefe desaparece gradualmente antes da tela de vitória.
+A vitória exibe a ilustração do aluno com os dois professores e as três anotações.
 Não há projéteis, ataques físicos em tempo real nem efeitos sonoros.
 A conexão com a progressão das fases anteriores ainda deve ser feita no main.
 Não há título da fase nem aviso de conclusão ao entrar na arena.
@@ -110,3 +110,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
 .\.venv\Scripts\python.exe fase3_jogavel.py
 ```
+
+## Ajustes de estrutura e recursos
+
+O bloco do andar superior bloqueia o personagem pelas laterais. O piso inferior
+foi estendido e há proteção visível na lateral superior do elevador e no fim do mundo.
+Os testes verificam os limites e impedem pular a animação com ENTER.
+
+O arquivo assets/sprites/cenario/portal_fechado.png contém a variante inativa
+do portal. É um recurso disponível; as transições por portal ainda precisam ser integradas.

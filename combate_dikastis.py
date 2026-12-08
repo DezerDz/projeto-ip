@@ -4,7 +4,7 @@ import pygame
 PERGUNTAS = (
     {
         "tema": "Condicionais",
-        "dica": "if executa quando a condição é verdadeira; else cobre o caso contrário.",
+        "dica": "Observe se a condição é verdadeira ou falsa. Se for falsa, siga o bloco else.",
         "pergunta": "Se possui_chave é False, qual mensagem será exibida?",
         "codigo": ("if possui_chave:", "    print('Aberta')", "else:", "    print('Trancada')"),
         "alternativas": ("Aberta", "Trancada", "As duas mensagens"),
@@ -13,7 +13,7 @@ PERGUNTAS = (
     },
     {
         "tema": "Laços",
-        "dica": "range(3) produz 0, 1 e 2: o bloco se repete três vezes.",
+        "dica": "Conte as repetições do range e acompanhe quanto passos aumenta em cada uma.",
         "pergunta": "Qual é o valor de passos ao final do laço?",
         "codigo": ("passos = 0", "for i in range(3):", "    passos += 2"),
         "alternativas": ("3", "2", "6"),
@@ -22,7 +22,7 @@ PERGUNTAS = (
     },
     {
         "tema": "Funções",
-        "dica": "def define a função; a chamada executa seu corpo e return devolve o resultado.",
+        "dica": "Substitua o parâmetro pelo valor passado na chamada e acompanhe a expressão do return.",
         "pergunta": "Qual é o valor devolvido por mover_plataforma(4)?",
         "codigo": ("def mover_plataforma(posicao):", "    return posicao + 3", "", "mover_plataforma(4)"),
         "alternativas": ("7", "4", "3"),
@@ -41,6 +41,7 @@ class CombateDikastis:
         self.sprite = "normal"
         self.selecionada = None
         self.acertou = False
+        self.tempo_reacao = 0.0
 
     @property
     def pergunta(self):
@@ -58,8 +59,15 @@ class CombateDikastis:
         self.mensagem = ("Acertou! Dikastis perdeu uma vida. " if self.acertou
                          else "Dikastis atacou! Você perdeu uma vida. ")
         self.mensagem += self.pergunta["explicacao"]
-        self.estado = "resultado"
+        self.estado = "animacao"
+        self.tempo_reacao = 0.0
         return self.acertou
+
+    def atualizar(self, dt):
+        if self.estado == "animacao":
+            self.tempo_reacao += dt
+            if self.tempo_reacao >= 1.1:
+                self.estado = "resultado"
 
     def continuar(self):
         if self.estado != "resultado":
@@ -88,8 +96,21 @@ class CombateDikastis:
             cor = (103, 227, 187) if self.estado == "resultado" and i == q["correta"] else (231, 235, 244)
             texto(f"[{i + 1}] {alternativa}", 175 + i * 310, 536, cor)
         if self.estado == "resultado":
-            texto(self.mensagem, 157, 574, (239, 215, 166), pequena)
-            texto("ENTER: continuar", 157, 615)
+            linhas = []
+            linha = ""
+            for palavra in self.mensagem.split():
+                proposta = (linha + " " + palavra).strip()
+                if pequena.size(proposta)[0] > 960:
+                    linhas.append(linha)
+                    linha = palavra
+                else:
+                    linha = proposta
+            linhas.append(linha)
+            for i, linha in enumerate(linhas):
+                texto(linha, 157, 574 + i * 21, (239, 215, 166), pequena)
+            texto("ENTER: continuar", 157, 635)
+        elif self.estado == "animacao":
+            texto("Sua resposta atingiu Dikastis!" if self.acertou else "Dikastis está atacando!", 157, 580, (239, 215, 166))
         else:
             texto("Responda com 1, 2 ou 3.  |  TAB: consultar a anotação", 157, 580, f=pequena)
         texto("R: reiniciar a fase   •   ESC: sair", 157, 671, (143, 162, 182), pequena)

@@ -66,6 +66,11 @@ class Fase3:
             self.boss_sprites[estado] = pygame.transform.smoothscale(
                 im, (round(im.get_width() * 174 / im.get_height()), 174))
         self.boss = self.boss_sprites["normal"]
+        arte = pygame.image.load(str(ROOT / "assets/sprites/telas/vitoria.png")).convert_alpha()
+        arte = arte.subsurface(arte.get_bounding_rect())
+        proporcao = min(720 / arte.get_width(), 445 / arte.get_height())
+        self.arte_vitoria = pygame.transform.smoothscale(
+            arte, (round(arte.get_width()*proporcao), round(arte.get_height()*proporcao)))
         self.reiniciar()
 
     def reiniciar(self):
@@ -74,8 +79,12 @@ class Fase3:
         self.plataforma = MovingPlatform(820, 620, 140, (460, 620), 185)
         self.elevador = MovingPlatform(1450, 620, 110, (1450, 340), 115)
         self.pisos = [pygame.Rect(0, 620, 460, 100),
-                      pygame.Rect(1000, 620, 620, 100),
+                      pygame.Rect(1000, 620, WORLD - 1000, 100),
                       pygame.Rect(1540, 340, 920, 380)]
+        # Estes limites são desenhados e usados na colisão: a parede não é só visual.
+        self.limites = [pygame.Rect(1428, 230, 18, 110),
+                        pygame.Rect(WORLD - 18, 190, 18, 430)]
+        self.tempo_vitoria = 0.0
         self.vidas = 3
         self.checkpoint = (220, 620)
         self.parede_y = 0.0
@@ -166,21 +175,37 @@ class Fase3:
     def update(self, dt, keys=(), esquerda=False, direita=False):
         if pygame.K_r in keys:
             self.reiniciar()
+            return
+        self.tempo += dt
+        self.aviso_tempo = max(0, self.aviso_tempo - dt)
+        if self.estado == "dissolvendo":
+            self.tempo_vitoria += dt
+            if self.tempo_vitoria >= 1.6:
+                self.estado = "vitoria"
+                self.log.append("vitoria")
+            return
         if self.estado in ("derrota", "vitoria"):
             return
         if self.estado == "arena" and pygame.K_e in keys:
             self.estado = "combate"
+            self.aluno.x, self.aluno.y = 2160, 340
+            self.aluno.no_chao = True
+            self.aluno.sprite_atual = "parado"
             self.aluno.velocidade_x = self.aluno.velocidade_y = 0
             return
         if self.estado == "combate":
-            if pygame.K_TAB in keys:
+            self.combate.atualizar(dt)
+            if self.vidas == 0 and self.combate.estado == "resultado":
+                self.estado = "derrota"
+                return
+            if pygame.K_TAB in keys and self.combate.estado == "pergunta":
                 self.consultando_nota = not self.consultando_nota
             if pygame.K_RETURN in keys:
                 self.combate.continuar()
                 self.consultando_nota = False
                 if self.combate.estado == "vitoria":
-                    self.estado = "vitoria"
-                    self.log.append("vitoria")
+                    self.estado = "dissolvendo"
+                    self.tempo_vitoria = 0.0
                 return
             opcoes = ((pygame.K_1, pygame.K_KP1), (pygame.K_2, pygame.K_KP2), (pygame.K_3, pygame.K_KP3))
             for indice, atalhos in enumerate(opcoes):
@@ -188,13 +213,10 @@ class Fase3:
                     acerto = self.combate.responder(indice)
                     if acerto is False:
                         self.vidas = max(0, self.vidas - 1)
-                        if self.vidas == 0:
-                            self.estado = "derrota"
+
                     if acerto is not None:
                         self.consultando_nota = False
             return
-        self.tempo += dt
-        self.aviso_tempo = max(0, self.aviso_tempo - dt)
         a = self.aluno
         if pygame.K_e in keys:
             self.interagir()
@@ -212,7 +234,7 @@ class Fase3:
         a.aplicar_gravidade(dt)
         old_bottom = a.y
         a.x += a.velocidade_x * dt
-        a.bloquear_paredes([self.wall])
+        a.bloquear_paredes([self.wall, self.pisos[2]] + self.limites)
         a.y += a.velocidade_y * dt
         a.checar_colisao(old_bottom, sorted(superficies, key=lambda r: r.top))
         a.limitar_bordas(WORLD)
@@ -247,6 +269,12 @@ class Fase3:
             rect((118,126,140),(p.x,p.y,p.width,8))
             for bx in range(p.left, p.right, 90):
                 rect((43,50,69),(bx,p.y+14,2,p.height-14))
+        for limite in self.limites:
+            rect((91, 109, 135), limite, 3)
+            rect((158, 186, 203), (limite.x, limite.y, limite.width, 6))
+        # Estrutura do elevador com viga e encaixe no andar superior.
+        rect((71, 90, 111), (1428, 190, 138, 12), 3)
+        rect((118, 126, 140), (1540, 340, 150, 12))
         # Vão e trilhos.
         for yy in (646,656):
             pygame.draw.line(tela,(70,85,106),(460-c,yy),(1000-c,yy),3)
@@ -273,15 +301,46 @@ class Fase3:
         for bx in (2120,2390):
             rect((79,54,73),(bx,150,18,190))
         if self.passagem_aberta:
-            sprite = self.boss_sprites[self.combate.sprite] if self.estado in ("combate", "derrota", "vitoria") else self.boss
-            tela.blit(sprite,sprite.get_rect(midbottom=(2300-c,340)))
+            estado_sprite = self.combate.sprite if self.estado in ("combate", "derrota", "dissolvendo", "vitoria") else "normal"
+            sprite = self.boss_sprites[estado_sprite].copy()
+            flutuar = math.sin(self.tempo * 2.7) * 7
+            impulso = 0
+            tremor = 0
+            if self.combate.estado == "animacao":
+                t = min(1, self.combate.tempo_reacao / 1.1)
+                onda = math.sin(t * math.pi)
+                impulso = 27 * onda if self.combate.acertou else -95 * onda
+                tremor = math.sin(t * 95) * 5 * (1-t) if self.combate.acertou else 0
+                if self.combate.acertou and int(t*16) % 2 == 0:
+                    sprite.fill((80, 50, 90, 0), special_flags=pygame.BLEND_RGBA_ADD)
+            escala = 1 + 0.025 * math.sin(self.tempo * 3)
+            sprite = pygame.transform.smoothscale(sprite, (round(sprite.get_width()*escala), round(sprite.get_height()*escala)))
+            if self.estado in ("dissolvendo", "vitoria"):
+                sprite.set_alpha(round(255 * max(0, 1-self.tempo_vitoria/1.6)))
+                flutuar -= self.tempo_vitoria * 28
+            tela.blit(sprite, sprite.get_rect(midbottom=(round(2300-c+impulso+tremor), round(335+flutuar))))
+            if self.combate.estado == "animacao" and not self.combate.acertou:
+                t = min(1, self.combate.tempo_reacao/1.1)
+                if t < 0.7:
+                    origem = pygame.Vector2(2280-c, 260)
+                    destino = pygame.Vector2(self.aluno.x-c, 300)
+                    ponto = origem.lerp(destino, min(1,t/0.7))
+                    pygame.draw.circle(tela, (214, 132, 245), ponto, 8)
+                    pygame.draw.circle(tela, (255, 227, 255), ponto, 4)
         else:
             rect((45,47,63),(2015,125,445,215))
         rect((99,110,132),self.wall)
         for yy in range(round(self.parede_y)+18,self.wall.bottom,40):
             rect((60,73,98),(1965,yy,45,3))
         a=self.aluno
-        a.draw(tela,c)
+        recuo = 0
+        piscar = False
+        if self.estado == "combate" and self.combate.estado == "animacao" and not self.combate.acertou:
+            t = min(1, self.combate.tempo_reacao/1.1)
+            recuo = math.sin(t*math.pi) * 18
+            piscar = int(t*14)%2 == 0
+        if not piscar:
+            a.draw(tela, c + recuo)
         # Interação contextual.
         near = (abs(a.x-410)<80 and abs(a.y-620)<25
                 or self.plataforma.rect.left<a.x<self.plataforma.rect.right and abs(a.y-self.plataforma.y)<5
@@ -301,23 +360,36 @@ class Fase3:
             self.text(tela,nome.upper(),(xx+37,33),(103,227,187) if nome in self.anotacoes else (91,105,123),self.small)
         for i in range(self.vidas):
             pygame.draw.circle(tela,(239,130,137),(1210+i*20,78),6)
-        if self.aviso_tempo>0:
+        if self.aviso_tempo>0 and self.estado in ("jogando", "arena"):
             text=self.font.render(self.mensagem,True,(241,217,176))
             box=text.get_rect(center=(WIDTH//2,HEIGHT-34)).inflate(30,18)
             pygame.draw.rect(tela,(14,22,36),box,border_radius=9)
             tela.blit(text,text.get_rect(center=box.center))
+        if self.estado == "dissolvendo":
+            self.text(tela, "As anotações desfazem o poder de Dikastis...", (350, 440), (219, 192, 245))
         if self.estado == "arena":
             self.text(tela, "[E] Enfrentar Dikastis — três perguntas sobre suas anotações", (280, 660))
         if self.estado == "combate":
             self.combate.desenhar(tela, self.font, self.small)
             if self.consultando_nota:
-                pygame.draw.rect(tela, (28, 45, 58), (135, 295, 1010, 57), border_radius=9)
-                self.text(tela, self.combate.pergunta["dica"], (150, 315), font=self.small)
+                pygame.draw.rect(tela, (28, 45, 58), (135, 279, 1010, 73), border_radius=9)
+                self.text(tela, "ANOTAÇÃO DE " + self.combate.pergunta["tema"].upper() + "  •  TAB: fechar", (150, 290), (103, 227, 187), self.small)
+                self.text(tela, self.combate.pergunta["dica"], (150, 320), font=self.small)
         if self.estado == "vitoria":
-            pygame.draw.rect(tela, (12, 18, 31), (250, 410, 780, 160), border_radius=14)
-            self.text(tela, "DIKASTIS DERROTADO!", (300, 430), (103, 227, 187), self.title)
-            self.text(tela, "As três anotações ajudaram você a vencer.", (300, 483))
-            self.text(tela, "R: reiniciar a fase   •   ESC: sair", (300, 530))
+            # Tela final usa a ilustração existente, sem modificar o arquivo original.
+            tela.fill((16, 22, 38))
+            pygame.draw.rect(tela, (28, 37, 57), (165, 25, 950, 670), border_radius=24)
+            pygame.draw.rect(tela, (102, 166, 159), (165, 25, 950, 670), 2, border_radius=24)
+            titulo = self.title.render("DIKASTIS DERROTADO!", True, (135, 235, 204))
+            tela.blit(titulo, titulo.get_rect(midtop=(WIDTH//2, 48)))
+            subtitulo = self.font.render("Professores resgatados. Conhecimento recuperado.", True, (231, 235, 244))
+            tela.blit(subtitulo, subtitulo.get_rect(midtop=(WIDTH//2, 100)))
+            pygame.draw.ellipse(tela, (17, 24, 39), (425, 555, 430, 30))
+            tela.blit(self.arte_vitoria, self.arte_vitoria.get_rect(midbottom=(WIDTH//2, 575)))
+            for i, nome in enumerate(("condicionais", "loops", "funcoes")):
+                tela.blit(self.icons[nome], (WIDTH//2 - 75 + i*60, 593))
+            rodape = self.font.render("R: jogar novamente   •   ESC: sair", True, (214, 220, 233))
+            tela.blit(rodape, rodape.get_rect(midtop=(WIDTH//2, 650)))
         if self.estado == "derrota":
             box=pygame.Rect(250,390,780,136)
             pygame.draw.rect(tela,(12,18,31),box,border_radius=14)
