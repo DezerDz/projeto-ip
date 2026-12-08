@@ -61,16 +61,19 @@ Coletar a terceira nota abre a passagem uma única vez.
 
 ## Limite
 
-A sequência de exploração chega até a arena. Ataques, dano, animações de combate,
-inteligência do boss e vitória do jogo não estão implementados.
-O Dikastis é uma entidade abstrata e possui três sprites: normal, dano e ataque.
-A fase mostra apenas o normal; os outros estão preparados como artes para o combate futuro.
-Não há efeitos sonoros nesta versão.
+A exploração agora termina com um combate didático de três perguntas.
+Na arena, pressione E para começar. Cada pergunta corresponde a uma anotação:
+condicionais, laços e funções. Responda com 1/2/3 (teclado numérico também).
+TAB mostra ou oculta uma dica da anotação atual. ENTER continua após a explicação.
+Cada acerto remove uma das três vidas de Dikastis e avança a pergunta.
+Cada erro remove uma vida do aluno e mantém a pergunta para nova tentativa.
+As vidas restantes da exploração são mantidas. Três acertos levam à vitória;
+sem vidas, há derrota. R reinicia toda a fase, inventário e combate.
+Os sprites normal, dano e ataque representam espera, acerto e erro.
+A vitória possui um painel provisório; a ilustração final ainda não foi integrada.
+Não há projéteis, ataques físicos em tempo real nem efeitos sonoros.
 A conexão com a progressão das fases anteriores ainda deve ser feita no main.
-
-Atualização visual: sem título de fase no HUD e sem aviso de conclusão ao
-entrar na arena. O aluno continua se movimentando; o Dikastis permanece
-sem combate. O estado interno arena permite conectar a luta posteriormente.
+Não há título da fase nem aviso de conclusão ao entrar na arena.
 
 As anotações ficam fixas no canto superior esquerdo. As tochas e os nomes
 flutuantes dos mecanismos foram removidos. Não existe uma alavanca na margem de chegada.
@@ -91,3 +94,19 @@ python gravar_fase3.py
 ```
 
 Esse comando adicional requer FFmpeg instalado. O jogo normal não requer FFmpeg.
+
+## Testar o combate
+
+Execute python teste_combate.py. Verifica início na arena, consulta, três acertos,
+respostas repetidas, perda de vidas, repetição de pergunta, derrota e reinício.
+
+## Windows — Python compatível
+
+Use Python 3.12 com Pygame 2.6.1. No PowerShell dentro desta pasta:
+
+```powershell
+py install 3.12
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
+.\.venv\Scripts\python.exe fase3_jogavel.py
+```
