@@ -61,6 +61,10 @@ class Interface:
         self.tipo_recebido = tipo
         self.inicio_recompensa = pygame.time.get_ticks()
 
+    def iniciar_fase(self):
+        self.encerrar_fase()
+        self.inicio_fase = pygame.time.get_ticks()
+
     def encerrar_fase(self):
         self.inicio_recompensa = None
         self.tipo_recebido = None
