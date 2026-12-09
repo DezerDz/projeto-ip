@@ -77,7 +77,6 @@ class fasedois:
                 self.resolvido = True
                 self.professor.liberado = True
         else:
-            self.reiniciar()
             return True
 
         return False
@@ -147,3 +146,33 @@ class fasedois:
         )
 
         self.professor.desenhar(tela, camerax, retangulodoaluno, aviso)
+
+        if self.resolvido and not self.professor.resgatado:
+            mensagem = fonte.render(
+                "PLACAS CONCLUIDAS! RESGATE O PROFESSOR",
+                True,
+                (255, 255, 255)
+            )
+
+            caixa = mensagem.get_rect(
+                center=(tela.get_width() // 2, 130)
+            )
+
+            fundo = caixa.inflate(30, 20)
+
+            pygame.draw.rect(
+                tela,
+                (30, 30, 50),
+                fundo,
+                border_radius=10
+            )
+
+            pygame.draw.rect(
+                tela,
+                (230, 190, 100),
+                fundo,
+                2,
+                border_radius=10
+            )
+
+            tela.blit(mensagem, caixa)
