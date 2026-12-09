@@ -1,6 +1,5 @@
 import pygame
 
-# Paleta estética para o menu e a tela de pause
 FUNDO_TOPO = (15, 20, 34)
 FUNDO_BAIXO = (30, 18, 44)
 GRADE_COR = (255, 255, 255, 10)
