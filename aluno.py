@@ -108,11 +108,10 @@ class Aluno:
     def bloquear_paredes(self, paredes):
         for parede in paredes:
             if self.get_rect().colliderect(parede):
-                if self.velocidade_x > 0:
+                if self.x < parede.centerx:
                     self.x = parede.left - self.largura / 2
-                elif self.velocidade_x < 0:
+                else:
                     self.x = parede.right + self.largura / 2
-
 
     def tocou_perigo(self, perigos):
         caixa = self.get_rect().inflate(-12, -8)
