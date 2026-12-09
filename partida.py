@@ -73,6 +73,10 @@ class Partida:
                     if professor.pode_resgatar(self.aluno.get_rect()):
                         professor.resgatar(self.aluno.get_rect(), self.colecao)
                         self.interface.registrar_coleta(professor.tipo_item)
+                elif self.fase2.professor.pode_resgatar(self.aluno.get_rect()):
+                    professor = self.fase2.professor
+                    professor.resgatar(self.aluno.get_rect(), self.colecao)
+                    self.interface.registrar_coleta(professor.tipo_item)
                 elif self.fase2.interagir(self.aluno.get_rect()):
                     self.reposicionar_aluno((self.fase2.iniciox, self.fase2.inicioy))
 
@@ -103,7 +107,7 @@ class Partida:
             liberado = self.fase1.professor.resgatado and self.colecao.quantidades["condicionais"] > 0
             if self.fase1.portal.pode_entrar(rect, liberado):
                 self.entrar_fase2()
-        elif self.fase2.resolvido and rect.colliderect(self.fase2.porta):
+        elif self.fase2.portaaberta() and rect.colliderect(self.fase2.porta):
             self.estado = "concluida"
             self.interface.encerrar_fase()
         self.cenario.atualizarcamera(self.aluno.get_rect())
@@ -124,7 +128,7 @@ class Partida:
         if self.fase_atual == 1:
             self.fase1.desenhar(tela, self.aluno.get_rect(), self.aviso)
         else:
-            self.fase2.desenhar(tela, cenario.camerax)
+            self.fase2.desenhar(tela, cenario.camerax, self.aluno.get_rect(), self.aviso)
             if self.estado == "jogando" and not self.fase2.resolvido:
                 for placa in self.fase2.placas:
                     if self.aluno.get_rect().colliderect(placa["rect"]):
