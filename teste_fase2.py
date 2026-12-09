@@ -62,9 +62,10 @@ assert colecao.quantidades["loops"] == 1
 assert partida.interface.tipo_recebido == "loops"
 
 na_porta()
-assert partida.estado == "concluida"
+assert partida.fase_atual == 3
 
 partida.reiniciar()
+assert partida.fase_atual == 1
 assert not fase2.resolvido
 assert not professor.resgatado
 assert not professor.liberado

@@ -5,6 +5,7 @@ from cenario import Cenario
 from colecao import Colecao
 from fase1 import FaseUm
 from fase2 import fasedois
+from fase3_jogavel import Fase3
 from interface import Interface
 
 
@@ -56,10 +57,18 @@ class Partida:
         self.colecao.quantidades = {tipo: 0 for tipo in self.colecao.quantidades}
         self.fase1.professor.resgatado = False
         self.fase2.reiniciar()
+        self.fase3 = None
+        self.teclas_fase3 = []
         self.interface.iniciar_fase()
         self.reposicionar_aluno(self.fase1.inicio)
 
     def tratar_tecla(self, tecla):
+        if self.fase_atual == 3:
+            if tecla == pygame.K_r and self.fase3.estado in ("derrota", "vitoria"):
+                self.reiniciar()
+            else:
+                self.teclas_fase3.append(tecla)
+            return
         if tecla == pygame.K_r and self.estado != "jogando":
             self.reiniciar()
         elif self.estado == "jogando":
@@ -93,7 +102,22 @@ class Partida:
         self.reposicionar_aluno((self.fase2.iniciox, self.fase2.inicioy))
         self.interface.iniciar_fase()
 
+    def entrar_fase3(self):
+        anotacoes = [tipo for tipo, quantidade in self.colecao.quantidades.items() if quantidade > 0]
+        self.fase3 = Fase3(anotacoes, self.vidas)
+        self.fase_atual = 3
+
+    def atualizar_fase3(self, dt):
+        teclas = pygame.key.get_pressed()
+        esquerda = teclas[pygame.K_a] or teclas[pygame.K_LEFT]
+        direita = teclas[pygame.K_d] or teclas[pygame.K_RIGHT]
+        self.fase3.update(dt, self.teclas_fase3, esquerda, direita)
+        self.teclas_fase3 = []
+
     def atualizar(self, dt):
+        if self.fase_atual == 3:
+            self.atualizar_fase3(dt)
+            return
         if self.estado != "jogando":
             return
         self.aluno.update(dt, self.superficies, self.cenario.larguradomundo)
@@ -108,11 +132,14 @@ class Partida:
             if self.fase1.portal.pode_entrar(rect, liberado):
                 self.entrar_fase2()
         elif self.fase2.portaaberta() and rect.colliderect(self.fase2.porta):
-            self.estado = "concluida"
-            self.interface.encerrar_fase()
+            self.entrar_fase3()
+            return
         self.cenario.atualizarcamera(self.aluno.get_rect())
 
     def desenhar(self, tela):
+        if self.fase_atual == 3:
+            self.fase3.draw(tela)
+            return
         cenario = self.cenario
         cenario.desenharceu(tela)
         cenario.desenharnuvens(tela)

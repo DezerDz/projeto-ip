@@ -49,8 +49,9 @@ class MovingPlatform:
 
 
 class Fase3:
-    def __init__(self, anotacoes=()):
+    def __init__(self, anotacoes=(), vidas=3):
         self.inventario_inicial = set(anotacoes)
+        self.vidas_iniciais = vidas
         self.font = pygame.font.Font(None, 25)
         self.title = pygame.font.Font(None, 44)
         self.small = pygame.font.Font(None, 20)
@@ -85,7 +86,7 @@ class Fase3:
         self.limites = [pygame.Rect(1428, 230, 18, 110),
                         pygame.Rect(WORLD - 18, 190, 18, 430)]
         self.tempo_vitoria = 0.0
-        self.vidas = 3
+        self.vidas = self.vidas_iniciais
         self.checkpoint = (220, 620)
         self.parede_y = 0.0
         self.passagem_aberta = False
