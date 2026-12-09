@@ -1,5 +1,7 @@
 import pygame
 
+from professor import Professor
+
 class fasedois:
     def __init__(self):
         self.codigos = [
@@ -34,6 +36,9 @@ class fasedois:
         self.etapa = 0
         self.placas = []
         self.resolvido = False
+
+        self.professor = Professor(3150, 620, "loops", 2)
+        self.professor.liberado = False
 
         self.atualizarplacas()
 
@@ -70,6 +75,7 @@ class fasedois:
                 self.atualizarplacas()
             else:
                 self.resolvido = True
+                self.professor.liberado = True
         else:
             self.reiniciar()
             return True
@@ -79,9 +85,14 @@ class fasedois:
     def reiniciar(self):
         self.etapa = 0
         self.resolvido = False
+        self.professor.resgatado = False
+        self.professor.liberado = False
         self.atualizarplacas()
 
-    def desenhar(self, tela, camerax):
+    def portaaberta(self):
+        return self.resolvido and self.professor.resgatado
+
+    def desenhar(self, tela, camerax, retangulodoaluno, aviso):
         fonte = pygame.font.Font(None, 25)
 
         for placa in self.placas:
@@ -115,7 +126,7 @@ class fasedois:
 
         portavisual = self.porta.move(-camerax, 0)
 
-        if self.resolvido:
+        if self.portaaberta():
             corporta = (40, 170, 70)
         else:
             corporta = (70, 70, 70)
@@ -134,3 +145,5 @@ class fasedois:
             4,
             border_radius=8
         )
+
+        self.professor.desenhar(tela, camerax, retangulodoaluno, aviso)

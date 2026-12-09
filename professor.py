@@ -7,22 +7,23 @@ COR_PELE = (241, 194, 150)
 
 
 class Professor:
-    def __init__(self, x, y, tipo_item):
+    def __init__(self, x, y, tipo_item, numero=1):
 
         self.rect = pygame.Rect(0, 0, 42, 64)
         self.rect.midbottom = (x, y)
         self.area_interacao = self.rect.inflate(96, 24)
         self.tipo_item = tipo_item
         self.resgatado = False
+        self.liberado = True
         pasta = Path(__file__).resolve().parent / "assets" / "sprites" / "professores"
         self.imagens = {}
         for estado in ("amarrado", "livre"):
-            imagem = pygame.image.load(str(pasta / f"professor_01_{estado}.png")).convert_alpha()
+            imagem = pygame.image.load(str(pasta / f"professor_{numero:02d}_{estado}.png")).convert_alpha()
             self.imagens[estado] = pygame.transform.smoothscale(imagem, (29, 88))
 
 
     def pode_resgatar(self, rect_aluno):
-        return not self.resgatado and self.area_interacao.colliderect(rect_aluno)
+        return self.liberado and not self.resgatado and self.area_interacao.colliderect(rect_aluno)
 
     def resgatar(self, rect_aluno, colecao):
         if not self.pode_resgatar(rect_aluno):
