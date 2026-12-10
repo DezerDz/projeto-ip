@@ -22,10 +22,16 @@ def apertar_e():
     partida.tratar_tecla(pygame.K_e)
 
 
-def escolher_placa(correta):
-    placa = [p for p in fase2.placas if p["correto"] == correta][0]
-    ir_para(placa["rect"].centerx, placa["rect"].bottom)
-    apertar_e()
+def abrir_painel():
+    ir_para(fase2.portas[fase2.etapa].centerx, 620)
+    fase2.verificar_proximidade(partida.aluno.get_rect())
+
+
+def responder(certa):
+    indice = fase2.perguntas[fase2.etapa]["resposta"]
+    if not certa:
+        indice = (indice + 1) % 3
+    fase2.tratar_tecla([pygame.K_1, pygame.K_2, pygame.K_3][indice])
 
 
 def na_porta():
@@ -42,12 +48,16 @@ apertar_e()
 assert colecao.quantidades["loops"] == 0
 assert not professor.resgatado
 
-escolher_placa(False)
-assert fase2.etapa == 0
+abrir_painel()
+assert fase2.painel_aberto
+responder(False)
+assert fase2.etapa == 0 and fase2.retorno_inicio
 assert colecao.quantidades["loops"] == 0
 
 for etapa in range(3):
-    escolher_placa(True)
+    abrir_painel()
+    assert fase2.painel_aberto
+    responder(True)
 assert fase2.resolvido
 assert professor.liberado
 
@@ -71,5 +81,5 @@ assert not professor.resgatado
 assert not professor.liberado
 assert colecao.quantidades["loops"] == 0
 
-print("ok: professor 2 trancado ate resolver as placas, resgate unico da anotacao de loops, porta so abre depois do resgate e reinicio")
+print("ok: professor 2 trancado ate responder as portas, resgate unico da anotacao de loops, porta so abre depois do resgate e reinicio")
 pygame.quit()

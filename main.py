@@ -3,6 +3,7 @@ import pygame
 
 from menu_pause import MenuPause
 from partida import Partida
+import sons
 
 LARGURA, ALTURA = 1280, 720
 
@@ -28,6 +29,7 @@ def reiniciar_fase_atual(partida):
 
 def main():
     pygame.init()
+    sons.carregar()
     tela = pygame.display.set_mode((LARGURA, ALTURA))
     pygame.display.set_caption("Projeto IP")
     relogio = pygame.time.Clock()

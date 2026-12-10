@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pygame
 
+import sons
+
 
 GRAVIDADE = 2200
 VELOCIDADE = 340
@@ -76,6 +78,7 @@ class Aluno:
         if self.no_chao:
             self.velocidade_y = -FORCA_PULO
             self.no_chao = False
+            sons.tocar("pulo")
 
 
     def aplicar_gravidade(self, dt):

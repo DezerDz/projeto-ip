@@ -5,6 +5,7 @@ import math
 import pygame
 from aluno import Aluno
 from combate_dikastis import CombateDikastis
+import sons
 
 ROOT = Path(__file__).resolve().parent
 WIDTH, HEIGHT, WORLD = 1280, 720, 2460
@@ -184,6 +185,7 @@ class Fase3:
             if self.tempo_vitoria >= 1.6:
                 self.estado = "vitoria"
                 self.log.append("vitoria")
+                sons.tocar("vitoria")
             return
         if self.estado in ("derrota", "vitoria"):
             return
@@ -212,6 +214,8 @@ class Fase3:
             for indice, atalhos in enumerate(opcoes):
                 if any(k in keys for k in atalhos):
                     acerto = self.combate.responder(indice)
+                    if acerto is not None:
+                        sons.tocar("acerto" if acerto else "erro")
                     if acerto is False:
                         self.vidas = max(0, self.vidas - 1)
 
