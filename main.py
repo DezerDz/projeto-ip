@@ -1,3 +1,4 @@
+
 import pygame
 
 from menu_pause import MenuPause
@@ -6,18 +7,18 @@ from partida import Partida
 LARGURA, ALTURA = 1280, 720
 
 
-def _resetar_partida_completa():
+def resetar_partida_completa():
     return Partida(LARGURA, ALTURA)
 
 
-def _reiniciar_fase_atual(partida):
+def reiniciar_fase_atual(partida):
     fase = partida.fase_atual
-    vidas_atuais = partida.vidas
-    colecao_atual = partida.colecao
+    vidasatuais = partida.vidas
+    quantidadesatuais = partida.colecao.quantidades.copy()
 
-    partida.reiniciar_jogo()
-    partida.vidas = vidas_atuais
-    partida.colecao = colecao_atual
+    partida.reiniciar()
+    partida.vidas = vidasatuais
+    partida.colecao.quantidades.update(quantidadesatuais)
 
     if fase == 2:
         partida.entrar_fase2()
@@ -35,7 +36,7 @@ def main():
     ui_menu_pause = MenuPause(LARGURA, ALTURA)
 
     estado = "menu"
-    jogo_em_andamento = False
+    jogoemandamento = False
     rodando = True
 
     while rodando:
@@ -48,26 +49,39 @@ def main():
             elif evento.type == pygame.KEYDOWN:
                 if estado == "menu":
                     if evento.key == pygame.K_RETURN:
-                        if not jogo_em_andamento:
-                            partida = _resetar_partida_completa()
-                            jogo_em_andamento = True
+                        if not jogoemandamento:
+                            partida = resetar_partida_completa()
+                            jogoemandamento = True
                         estado = "jogando"
+
                     elif evento.key == pygame.K_ESCAPE:
                         rodando = False
 
                 elif estado == "jogando":
                     if evento.key == pygame.K_p:
                         estado = "pausado"
+
                     elif evento.key == pygame.K_ESCAPE:
                         rodando = False
+
+                    elif partida.fase_atual == 2 and partida.fase2.painel_aberto:
+                        partida.fase2.tratar_tecla(evento.key)
+
+                        if partida.fase2.retorno_inicio:
+                            partida.reposicionar_aluno(
+                                (partida.fase2.iniciox, partida.fase2.inicioy)
+                            )
+                            partida.fase2.retorno_inicio = False
+
                     else:
                         partida.tratar_tecla(evento.key)
 
                 elif estado == "pausado":
                     if evento.key == pygame.K_p:
                         estado = "jogando"
+
                     elif evento.key == pygame.K_r:
-                        _reiniciar_fase_atual(partida)
+                        reiniciar_fase_atual(partida)
                         estado = "jogando"
 
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
@@ -75,22 +89,28 @@ def main():
 
                 if estado == "menu":
                     acao = ui_menu_pause.tratar_clique_menu(pos_clique)
+
                     if acao == "continuar":
                         estado = "jogando"
+
                     elif acao == "jogar":
-                        partida = _resetar_partida_completa()
-                        jogo_em_andamento = True
+                        partida = resetar_partida_completa()
+                        jogoemandamento = True
                         estado = "jogando"
+
                     elif acao == "sair":
                         rodando = False
 
                 elif estado == "pausado":
                     acao = ui_menu_pause.tratar_clique_pause(pos_clique)
+
                     if acao == "continuar":
                         estado = "jogando"
+
                     elif acao == "reiniciar":
-                        _reiniciar_fase_atual(partida)
+                        reiniciar_fase_atual(partida)
                         estado = "jogando"
+
                     elif acao == "menu":
                         estado = "menu"
 
@@ -99,16 +119,31 @@ def main():
 
         if estado == "menu":
             ui_menu_pause.desenhar_menu(
-                tela, jogo_em_andamento=jogo_em_andamento, fase_atual=partida.fase_atual
+                tela,
+                jogo_em_andamento=jogoemandamento,
+                fase_atual=partida.fase_atual
             )
 
         elif estado == "jogando":
-            partida.atualizar(dt)
-            partida.desenhar(tela)
+            if partida.fase_atual == 2 and partida.fase2.painel_aberto:
+                partida.desenhar(tela)
+
+            else:
+                partida.atualizar(dt)
+
+                if partida.fase_atual == 2:
+                    partida.fase2.verificar_proximidade(
+                        partida.aluno.get_rect()
+                    )
+
+                partida.desenhar(tela)
 
         elif estado == "pausado":
             partida.desenhar(tela)
-            ui_menu_pause.desenhar_pause(tela, fase_atual=partida.fase_atual)
+            ui_menu_pause.desenhar_pause(
+                tela,
+                fase_atual=partida.fase_atual
+            )
 
         pygame.display.update()
 
