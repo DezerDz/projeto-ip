@@ -11,7 +11,7 @@ def arena():
     f.anotacoes.add('funcoes')
     f.passagem_aberta=True
     f.parede_y=-360
-    f.aluno.x,f.aluno.y=2200,340
+    f.aluno.x,f.aluno.y=4000,340
     f.estado='arena'
     f.update(DT,[pygame.K_e])
     assert f.estado=='combate'
@@ -49,15 +49,15 @@ f.update(DT,[pygame.K_r])
 assert f.vidas==3 and f.combate.estado=='pergunta'
 # Limites desenhados do elevador devem realmente bloquear o personagem.
 f=Fase3(('condicionais','loops'))
-f.aluno.x,f.aluno.y=1505,620
+f.aluno.x,f.aluno.y=3305,620
 for _ in range(90): f.update(DT,direita=True)
-assert f.aluno.get_rect().right<=1540
-f.aluno.x,f.aluno.y=1505,340
+assert f.aluno.get_rect().right<=3340
+f.aluno.x,f.aluno.y=3305,340
 f.aluno.no_chao=True
 f.elevador.y=340
 f.elevador.target=f.elevador.end
 for _ in range(90): f.update(DT,esquerda=True)
-assert f.aluno.get_rect().left>=1446 and f.aluno.y==340
+assert f.aluno.get_rect().left>=3246 and f.aluno.y==340
 f=arena()
 f.update(DT,[pygame.K_2])
 f.update(DT,[pygame.K_RETURN])

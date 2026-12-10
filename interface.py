@@ -22,6 +22,13 @@ class Interface:
             for escala in (2, 4)
         }
         self.titulo_derrota = self.criar_titulo()
+        self.icones_anotacoes = {}
+        for tipo in ("condicionais", "loops", "funcoes"):
+            caminho = fonte.parent.parent / "sprites" / "anotacoes" / (tipo + ".png")
+            imagem = pygame.image.load(str(caminho)).convert_alpha()
+            imagem = imagem.subsurface(imagem.get_bounding_rect())
+            self.icones_anotacoes[tipo] = pygame.transform.smoothscale(
+                imagem, (round(imagem.get_width() * 32 / imagem.get_height()), 32))
 
     def criar_coracao(self, cheio, escala):
         imagem = pygame.Surface((17, 16), pygame.SRCALPHA)
@@ -78,27 +85,42 @@ class Interface:
         for indice in range(3):
             tela.blit(self.coracoes[(indice < vidas, escala)], (x + indice * 21 * escala, y))
 
-    def desenhar_hud(self, tela, fase, vidas):
-        pygame.draw.rect(tela, FUNDO, (16, 16, 126, 32), border_radius=6)
-        self.texto(tela, f"FASE {fase}", 12, (28, 26))
-        painel = pygame.Rect(tela.get_width() - 158, 16, 142, 48)
+    def desenhar_hud(self, tela, fase, vidas, anotacoes=(), destaque=None):
+        # Um único desenho para as três fases; fase permanece na assinatura por compatibilidade.
+        nomes = (("condicionais", "If / Else"), ("loops", "Laços"), ("funcoes", "Funções"))
+        for indice, (tipo, nome) in enumerate(nomes):
+            painel = pygame.Rect(16 + indice * 180, 16, 172, 52)
+            coletada = tipo in anotacoes
+            pygame.draw.rect(tela, FUNDO, painel, border_radius=8)
+            pygame.draw.rect(tela, DOURADO if tipo == destaque else (76, 82, 104),
+                             painel, 2 if tipo == destaque else 1, border_radius=8)
+            icone = self.icones_anotacoes[tipo].copy()
+            if not coletada:
+                icone.set_alpha(70)
+            tela.blit(icone, icone.get_rect(center=(painel.x + 24, painel.centery)))
+            self.texto(tela, nome, 10, (painel.x + 46, painel.y + 12),
+                       CLARO if coletada else (137, 143, 161))
+            self.texto(tela, "1 / 1" if coletada else "0 / 1", 10,
+                       (painel.x + 46, painel.y + 32), VERDE if coletada else (137, 143, 161))
+        painel = pygame.Rect(tela.get_width() - 158, 16, 142, 52)
         pygame.draw.rect(tela, FUNDO, painel, border_radius=8)
-        self.desenhar_coracoes(tela, vidas, (painel.x + 12, painel.y + 8))
+        self.desenhar_coracoes(tela, vidas, (painel.x + 12, painel.y + 10))
         ajuda = pygame.Rect(16, tela.get_height() - 40, 184, 28)
         pygame.draw.rect(tela, FUNDO, ajuda, border_radius=6)
         self.texto(tela, "[H] Controles", 12, (28, ajuda.y + 8))
 
     def desenhar_controles(self, tela):
-        automatico = pygame.time.get_ticks() - self.inicio_fase < 3500
-        if not (automatico or self.controles_abertos):
+        if not self.controles_abertos:
             return
-        painel = pygame.Rect(0, 0, 384, 94)
+        painel = pygame.Rect(0, 0, 460, 132)
         painel.midbottom = (tela.get_width() // 2, tela.get_height() - 20)
         pygame.draw.rect(tela, FUNDO, painel, border_radius=8)
         self.texto(tela, "A / D", 14, (painel.x + 18, painel.y + 19), DOURADO)
         self.texto(tela, "Movimentar", 12, (painel.x + 140, painel.y + 20))
         self.texto(tela, "ESPAÇO", 14, (painel.x + 18, painel.y + 57), DOURADO)
         self.texto(tela, "Pular", 12, (painel.x + 140, painel.y + 58))
+        self.texto(tela, "E", 14, (painel.x + 18, painel.y + 95), DOURADO)
+        self.texto(tela, "Interagir", 12, (painel.x + 140, painel.y + 96))
 
     def desenhar_recompensa(self, tela, colecao):
         if self.inicio_recompensa is None:

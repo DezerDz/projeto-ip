@@ -168,9 +168,9 @@ class Partida:
                         pygame.draw.rect(tela, (27, 27, 43), aviso_rect.inflate(12, 8), border_radius=5)
                         tela.blit(self.aviso_fase2, aviso_rect)
         self.aluno.draw(tela, cenario.camerax)
-        self.interface.desenhar_hud(tela, self.fase_atual, self.vidas)
         destaque = self.interface.tipo_recebido if self.interface.destaque_ativo() else None
-        self.colecao.desenhar(tela, destaque)
+        anotacoes = {tipo for tipo, quantidade in self.colecao.quantidades.items() if quantidade > 0}
+        self.interface.desenhar_hud(tela, self.fase_atual, self.vidas, anotacoes, destaque)
         if self.estado == "jogando":
             self.interface.desenhar_controles(tela)
             self.interface.desenhar_recompensa(tela, self.colecao)

@@ -36,13 +36,13 @@ def tests():
     f.update(DT)
     assert f.aluno.y<620
     f=Fase3(("condicionais","loops"))
-    f.aluno.x,f.aluno.y=1505,620
+    f.aluno.x,f.aluno.y=3305,620
     f.aluno.no_chao=True
     f.ativar_elevador()
     for _ in range(170):f.update(DT)
     assert f.elevador.y==340 and abs(f.aluno.y-340)<1
     # É possível chamar o elevador de volta mesmo após acioná-lo sem embarcar.
-    f.aluno.x,f.aluno.y=1505,620
+    f.aluno.x,f.aluno.y=3305,620
     f.interagir()
     assert f.elevador.target==f.elevador.start
     for _ in range(170):f.update(DT)
@@ -52,10 +52,10 @@ def tests():
     for _ in range(170):f.update(DT)
     assert abs(f.aluno.y-340)<1
     # Parede bloqueia a passagem antes de obter a nota.
-    f.aluno.x,f.aluno.y=1930,340
+    f.aluno.x,f.aluno.y=3730,340
     f.aluno.velocidade_y=0
     for _ in range(60):f.update(DT,direita=True)
-    assert f.aluno.get_rect().right<=1960
+    assert f.aluno.get_rect().right<=3760
     assert f.coletar_anotacao() and not f.coletar_anotacao()
     assert f.log.count("parede")==1
     for _ in range(180):f.update(DT,direita=True)

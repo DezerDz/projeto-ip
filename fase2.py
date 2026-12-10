@@ -469,7 +469,7 @@ class fasedois:
             imagem.get_height() + 18
         )
 
-        fundo.midtop = (tela.get_width() // 2, 15)
+        fundo.midtop = (tela.get_width() // 2, 84)
 
         pygame.draw.rect(tela, (30, 30, 50), fundo, border_radius=8)
         tela.blit(imagem, imagem.get_rect(center=fundo.center))

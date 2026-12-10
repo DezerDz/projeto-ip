@@ -1,7 +1,7 @@
 # Fase 3 — O Salão das Funções
 
-Versão jogável independente para computador, criada a partir do código e dos
-sprites do projeto IP da equipe 10. Não modifica o jogo principal.
+Fase integrada ao jogo principal da equipe 10, com execução independente para testes.
+Para jogar as três fases em sequência, execute `python main.py`.
 
 ## Abrir
 
@@ -19,19 +19,22 @@ No Windows, caso python não funcione, use py no lugar.
 - A/D ou setas: andar.
 - Espaço, W ou seta para cima: pular.
 - E: interagir com manete, painel do elevador ou anotação.
+- H: abrir ou fechar os controles.
 - R: reiniciar a fase.
 - Esc: sair.
 
 ## Percurso
 
-1. Vá até a primeira alavanca e pressione E para chamar a plataforma.
-2. Espere ela parar na margem, embarque e pressione E novamente.
-3. Atravesse até o elevador e pressione E enquanto estiver sobre ele.
-4. No andar superior, vá ao pedestal e pressione E para coletar a nota.
-5. Aguarde a parede subir e entre na arena do Dikastis.
+1. Chame a plataforma inicial pela alavanca, embarque e acione o comando a bordo.
+2. Use o elevador de subida para alcançar o caminho superior.
+3. Chame a segunda plataforma, atravesse e salte até o elevador de descida.
+4. Desça e percorra o caminho inferior até o elevador final.
+5. Com as duas anotações anteriores, suba, colete a nota de funções e entre na arena.
+6. Pressione E para enfrentar Dikastis; use Tab para consultar a pista durante as perguntas.
 
-Há uma alavanca na entrada e um comando a bordo da plataforma. O elevador pode ser chamado dos
-dois andares, impedindo que uma ativação fora da cabine bloqueie o percurso.
+Os elevadores intermediários podem ser chamados dos dois andares. Há checkpoints
+na chegada ao caminho superior, no caminho inferior e antes do elevador final.
+A HUD é compartilhada pelas três fases; os controles aparecem apenas ao pressionar H.
 
 ## Inventário e vidas
 
@@ -42,9 +45,8 @@ a conclusão das fases 1 e 2. Para testar o bloqueio:
 python fase3.py --sem-anotacoes
 ```
 
-Ao integrar com o restante do jogo, passe o inventário real para
-Fase3(anotacoes). Se o sistema anterior usa um dicionário de quantidades,
-converta apenas as chaves cujo valor é maior que zero.
+No jogo integrado, Partida já transfere as anotações coletadas e as vidas restantes
+para Fase3(anotacoes, vidas). O modo independente simula apenas o estado inicial.
 
 São três vidas. Cair no vão retorna ao início; depois da travessia, um checkpoint
 é salvo próximo ao elevador. Ao perder todas as vidas, R reinicia a fase.

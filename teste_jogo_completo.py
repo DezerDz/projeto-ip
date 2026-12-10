@@ -86,17 +86,17 @@ x0 = fase3.aluno.x
 passar(30, direita=True)
 assert fase3.aluno.x > x0
 ir_para_fase3 = lambda x, y: (setattr(fase3.aluno, "x", x), setattr(fase3.aluno, "y", y), setattr(fase3.aluno, "no_chao", True))
-ir_para_fase3(1505, 620)
+ir_para_fase3(3305, 620)
 apertar(pygame.K_e)
 assert "elevador" in fase3.log and "elevador_bloqueado" not in fase3.log
 passar(170)
 assert abs(fase3.aluno.y - 340) < 1
 
 # nota de funcoes, passagem e arena
-ir_para_fase3(1740, 340)
+ir_para_fase3(3540, 340)
 apertar(pygame.K_e)
 assert "funcoes" in fase3.anotacoes
-ir_para_fase3(1930, 340)
+ir_para_fase3(3730, 340)
 passar(240, direita=True)
 assert fase3.estado == "arena"
 
