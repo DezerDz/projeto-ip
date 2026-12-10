@@ -1,3 +1,4 @@
+
 import pygame
 
 from aluno import Aluno
@@ -18,7 +19,7 @@ class Partida:
         self.cenario_fase2 = Cenario(largura, altura)
         self.pisos_fase2 = [pygame.Rect(0, 620, 1100, 100), pygame.Rect(1240, 620, 2600, 100)]
         self.cenario_fase2.pisos = self.pisos_fase2
-        self.superficies_fase2 = self.pisos_fase2 + self.cenario_fase2.plataformas
+        self.superficies_fase2 = self.pisos_fase2
         self.cenario_fase2.superficies = self.superficies_fase2
         self.aluno = Aluno(*self.fase1.inicio)
         self.colecao = Colecao()
@@ -151,8 +152,8 @@ class Partida:
             pygame.draw.rect(tela, cenario.corgrama, (posicao.x, posicao.y, posicao.width, 12))
             pygame.draw.rect(tela, cenario.corgramaclara, (posicao.x, posicao.y, posicao.width, 3))
         cenario.desenharvegetacao(tela)
-        cenario.desenharplataformas(tela)
         if self.fase_atual == 1:
+            cenario.desenharplataformas(tela)
             self.fase1.desenhar(tela, self.aluno.get_rect(), self.aviso)
         else:
             self.fase2.desenhar(tela, cenario.camerax, self.aluno.get_rect(), self.aviso)
