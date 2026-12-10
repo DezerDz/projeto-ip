@@ -42,15 +42,17 @@ def passar(quadros, direita=False):
     andando["direita"] = False
 
 
-def responder_portas():
+def quebrar_loop():
     fase2 = partida.fase2
-    for _ in range(3):
-        ir_para(fase2.portas[fase2.etapa].centerx, 620)
-        fase2.verificar_proximidade(partida.aluno.get_rect())
-        assert fase2.painel_aberto
-        indice = fase2.perguntas[fase2.etapa]["resposta"]
-        fase2.tratar_tecla([pygame.K_1, pygame.K_2, pygame.K_3][indice])
-    assert fase2.resolvido
+    ir_para(2945, 420)
+    partida.atualizar(DT)
+    assert fase2.voltas == 1 and partida.vidas == 2
+    ir_para(1645, 620)
+    apertar(pygame.K_e)
+    assert not fase2.nucleo_ativo
+    ir_para(2945, 420)
+    partida.atualizar(DT)
+    assert fase2.passou_portal and fase2.professor.liberado
 
 
 # fase 1: perde uma vida caindo, resgata o professor e entra no portal
@@ -66,12 +68,12 @@ ir_para(partida.fase1.portal.rect.centerx, 620)
 partida.atualizar(DT)
 assert partida.fase_atual == 2
 
-# fase 2: responde as 3 portas, resgata o professor 2 e entra na porta
-responder_portas()
-ir_para(partida.fase2.professor.rect.centerx, 620)
+# fase 2: quebra a condição do loop, resgata o professor e sai
+quebrar_loop()
+ir_para(partida.fase2.professor.rect.centerx, 420)
 apertar(pygame.K_e)
 assert partida.colecao.quantidades["loops"] == 1
-ir_para(partida.fase2.porta.centerx, 620)
+ir_para(partida.fase2.porta.centerx, 420)
 partida.atualizar(DT)
 
 # fase 3 recebe as duas anotacoes e as vidas que sobraram

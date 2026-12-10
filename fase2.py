@@ -1,158 +1,114 @@
+"""Fase de repetição: ciclos de plataformas, espinhos e retorno ao início."""
+from pathlib import Path
 import pygame
-
+from professor import Professor
 import sons
 
-from professor import Professor
+WORLD = 3660
+BASE = Path(__file__).resolve().parent
+
+class PlataformaCiclica:
+    def __init__(self,x,y,dx,dy,periodo=6,defasagem=0):
+        self.x,self.y=x,y;self.dx,self.dy=dx,dy
+        self.periodo=periodo;self.defasagem=defasagem
+        self.rect=pygame.Rect(x,y,140,20)
+    def atualizar(self,tempo,aluno):
+        old=self.rect.copy()
+        passageiro=aluno.no_chao and abs(aluno.y-old.top)<=3 and aluno.velocidade_y>=0 and aluno.x+aluno.largura/2>old.left and aluno.x-aluno.largura/2<old.right
+        t=((tempo+self.defasagem)%self.periodo)/(self.periodo/2)
+        proporcao=t if t<=1 else 2-t
+        self.rect.x=round(self.x+self.dx*proporcao)
+        self.rect.y=round(self.y+self.dy*proporcao)
+        if passageiro:
+            aluno.x+=self.rect.x-old.x
+            aluno.y=self.rect.top
 
 
-class fasedois:
+class FaseDois:
     def __init__(self):
-        self.iniciox = 2150
-        self.inicioy = 620
-
-        self.portas = [
-            pygame.Rect(2400, 455, 105, 165),
-            pygame.Rect(2800, 455, 105, 165),
-            pygame.Rect(3200, 455, 105, 165)
-        ]
-
-        self.portal = pygame.Rect(3670, 410, 160, 210)
-        self.porta = self.portal
-
-        self.placas = []
-
-        self.professor = Professor(3450, 620, "loops")
-        self.professor.liberado = False
-        self.professor.area_interacao = pygame.Rect(0, 0, 0, 0)
-
-        self.perguntas = [
-            {
-                "pergunta": "Observe o codigo:\n\n"
-                            "contador = 1\n"
-                            "while contador <= 4:\n"
-                            "    contador += 1\n\n"
-                            "Quantas vezes o while executa e qual valor contador tera quando o ciclo terminar?",
-                "opcoes": [
-                    "4 vezes, terminando com contador igual a 4",
-                    "5 vezes, terminando com contador igual a 5",
-                    "4 vezes, terminando com contador igual a 5"
-                ],
-                "resposta": 2,
-            },
-            {
-                "pergunta": "Analise o trecho:\n\n"
-                            "numero = 10\n"
-                            "while numero > 0:\n"
-                            "    numero -= 3\n\n"
-                            "Quantas vezes o while executa e qual sera o valor de numero quando terminar?",
-                "opcoes": [
-                    "3 vezes, terminando em 1",
-                    "4 vezes, terminando em -2",
-                    "4 vezes, terminando em 0"
-                ],
-                "resposta": 1,
-            },
-            {
-                "pergunta": "Um programa precisa receber numeros ate que o usuario digite 0.\n\n"
-                            "Qual trecho implementa corretamente essa logica?",
-                "opcoes": [
-                    "numero = int(input())\n"
-                    "while numero == 0:\n"
-                    "    numero = int(input())",
-
-                    "numero = int(input())\n"
-                    "while numero != 0:\n"
-                    "    numero = int(input())",
-
-                    "numero = int(input())\n"
-                    "while numero > 0:\n"
-                    "    numero = int(input())"
-                ],
-                "resposta": 1,
-            }
-        ]
-
-        self.etapa = 0
-        self.resolvido = False
-        self.painel_aberto = False
-        self.resposta_correta = False
-        self.mensagem = ""
-        self.portas_abertas = [False, False, False]
-        self.retorno_inicio = False
-
-        self.fonte = pygame.font.Font(None, 29)
-        self.fontepequena = pygame.font.Font(None, 23)
-        self.fontetitulo = pygame.font.Font(None, 38)
+        imagem = pygame.image.load(str(BASE / 'assets/sprites/cenario/portal.png')).convert_alpha()
+        imagem = imagem.subsurface(imagem.get_bounding_rect(min_alpha=100))
+        self.portal_im = pygame.transform.smoothscale(imagem, (110, 190))
+        imagem = pygame.image.load(str(BASE / 'assets/sprites/obstaculos/espinhos.png')).convert_alpha()
+        self.espinho_im = pygame.transform.smoothscale(imagem, (110, 34))
+        self.mascara_espinho = pygame.mask.from_surface(self.espinho_im, 127)
+        self.iniciox, self.inicioy = 150, 620
+        self.reiniciar()
 
     def reiniciar(self):
-        self.etapa = 0
-        self.resolvido = False
-        self.painel_aberto = False
-        self.resposta_correta = False
-        self.mensagem = ""
-        self.portas_abertas = [False, False, False]
-        self.retorno_inicio = False
-
-        self.professor.resgatado = False
+        self.tempo = 0
+        self.pisos = [pygame.Rect(0,620,420,100), pygame.Rect(780,620,580,100),
+                      pygame.Rect(1500,420,340,22), pygame.Rect(2360,420,WORLD-2360,300)]
+        self.manutencao = pygame.Rect(1460,620,280,22)
+        self.mecanismos = [PlataformaCiclica(420,620,240,0,6,3),
+                           PlataformaCiclica(1360,620,0,-200),
+                           PlataformaCiclica(1840,420,170,0),
+                           PlataformaCiclica(2150,420,70,0,6,3)]
+        self.grupos = [(950,620,0),(1130,620,2),(2480,420,0),(2670,420,2)]
+        self.nucleo = pygame.Rect(1660,580,24,30)
+        self.nucleo_ativo = True
+        self.passou_portal = False
+        self.voltas = 0
+        self.checkpoint = (150,620)
+        self.invulneravel = 0
+        self.professor = Professor(3390,420,'loops',numero=2)
         self.professor.liberado = False
-        self.professor.area_interacao = pygame.Rect(0, 0, 0, 0)
+        self.porta = pygame.Rect(3500,276,100,144)
+
+    @property
+    def superficies(self):
+        return self.pisos + [self.manutencao] + [p.rect for p in self.mecanismos]
 
     def interagir(self, rect_aluno):
+        if self.nucleo_ativo and rect_aluno.inflate(50,10).colliderect(self.nucleo):
+            self.nucleo_ativo = False
+            sons.tocar('acerto')
+            return True
         return False
 
     def portaaberta(self):
-        return self.resolvido and self.professor.resgatado
+        return self.passou_portal and self.professor.resgatado
 
-    def verificar_proximidade(self, rect_aluno):
-        if self.resolvido or self.painel_aberto:
-            return
+    def atualizar(self, dt, aluno):
+        self.tempo += dt
+        self.invulneravel = max(0, self.invulneravel-dt)
+        for plataforma in self.mecanismos:
+            plataforma.atualizar(self.tempo, aluno)
+        aluno.update(dt, sorted(self.superficies,key=lambda r:r.top), WORLD)
+        if 790 < aluno.x < 930 and aluno.no_chao:
+            self.checkpoint = (820,620)
+        if 2370 < aluno.x < 2450 and aluno.no_chao:
+            self.checkpoint = (2400,420)
+        perigo = any(self.tocou_espinho(aluno.get_rect(),i) for i in range(len(self.grupos)))
+        if self.invulneravel <= 0 and (perigo or aluno.get_rect().top > 720):
+            self.invulneravel = 1
+            return 'dano'
+        if aluno.x >= 2940 and not self.passou_portal:
+            if self.nucleo_ativo:
+                self.voltas += 1
+                self.checkpoint = (150,620)
+                self.invulneravel = .5
+                sons.tocar('portal')
+                return 'loop'
+            self.passou_portal = True
+            self.professor.liberado = True
+        if self.portaaberta() and aluno.get_rect().colliderect(self.porta):
+            return 'saida'
+        return None
 
-        if self.etapa >= len(self.portas):
-            return
-
-        portaatual = self.portas[self.etapa]
-        areainteracao = portaatual.inflate(100, 30)
-
-        if rect_aluno.colliderect(areainteracao):
-            self.painel_aberto = True
-            self.mensagem = ""
-            self.resposta_correta = False
-
-    def tratar_tecla(self, tecla):
-        if not self.painel_aberto:
-            return
-
-        if tecla == pygame.K_1:
-            self.verificar_resposta(0)
-
-        elif tecla == pygame.K_2:
-            self.verificar_resposta(1)
-
-        elif tecla == pygame.K_3:
-            self.verificar_resposta(2)
-
-    def verificar_resposta(self, escolha):
-        perguntaatual = self.perguntas[self.etapa]
-
-        if escolha == perguntaatual["resposta"]:
-            sons.tocar("acerto")
-            self.resposta_correta = True
-            self.portas_abertas[self.etapa] = True
-            self.etapa += 1
-            self.painel_aberto = False
-            self.mensagem = ""
-
-            if self.etapa >= len(self.portas):
-                self.resolvido = True
-                self.professor.liberado = True
-                self.professor.area_interacao = self.professor.rect.inflate(96, 24)
-
-        else:
-            self.resposta_correta = False
-            sons.tocar("erro")
-            self.mensagem = "Resposta incorreta! Voce voltou ao inicio."
-            self.painel_aberto = False
-            self.retorno_inicio = True
+    def altura_espinho(self,i):
+        t=(self.tempo+self.grupos[i][2])%4
+        if t<1.65:f=0
+        elif t<1.85:f=(t-1.65)/.2
+        elif t<3.8:f=1
+        else:f=(4-t)/.2
+        return round(34*max(0,min(1,f)))
+    def tocou_espinho(self,rect,i):
+        x,y,_=self.grupos[i];h=self.altura_espinho(i)
+        if not h:return False
+        corpo=rect.inflate(-8,-6).clip(pygame.Rect(x,y-h,110,h))
+        if corpo.width==0 or corpo.height==0:return False
+        return self.mascara_espinho.overlap(pygame.mask.Mask(corpo.size,fill=True),(corpo.x-x,corpo.y-y+h)) is not None
 
     def desenharceu(self, tela, camerax):
         largura = tela.get_width()
@@ -231,322 +187,45 @@ class fasedois:
             ]
         )
 
-    def desenhar_texto_quebrado(self, tela, texto, fonte, cor, x, y, largura, espacamento=5):
-        linhas = []
-
-        for trecho in texto.split("\n"):
-            palavras = trecho.split(" ")
-            linhatual = ""
-
-            for palavra in palavras:
-                tentativa = linhatual + palavra + " "
-
-                if fonte.size(tentativa)[0] <= largura:
-                    linhatual = tentativa
-
-                else:
-                    if linhatual:
-                        linhas.append(linhatual.strip())
-
-                    linhatual = palavra + " "
-
-            linhas.append(linhatual.strip())
-
-        for linha in linhas:
-            imagem = fonte.render(linha, True, cor)
-            tela.blit(imagem, (x, y))
-            y += fonte.get_height() + espacamento
-
-        return y
-
-    def desenhar_portas(self, tela, camerax):
-        for indice, porta in enumerate(self.portas):
-            posicao = porta.move(-camerax, 0)
-
-            pygame.draw.rect(
-                tela,
-                (65, 38, 23),
-                posicao.inflate(22, 20),
-                border_radius=8
-            )
-
-            pygame.draw.rect(
-                tela,
-                (130, 82, 43),
-                posicao,
-                border_radius=5
-            )
-
-            if self.portas_abertas[indice]:
-                cordamadeira = (105, 145, 85)
-                corpainel = (130, 175, 105)
-            else:
-                cordamadeira = (105, 58, 32)
-                corpainel = (135, 78, 42)
-
-            pygame.draw.rect(
-                tela,
-                cordamadeira,
-                (posicao.x + 7, posicao.y + 7, posicao.width - 14, posicao.height - 7),
-                border_radius=5
-            )
-
-            pygame.draw.rect(
-                tela,
-                corpainel,
-                (posicao.x + 15, posicao.y + 18, posicao.width - 30, 65),
-                4,
-                border_radius=4
-            )
-
-            pygame.draw.rect(
-                tela,
-                corpainel,
-                (posicao.x + 15, posicao.y + 98, posicao.width - 30, 65),
-                4,
-                border_radius=4
-            )
-
-            pygame.draw.line(
-                tela,
-                (75, 40, 22),
-                (posicao.centerx, posicao.y + 8),
-                (posicao.centerx, posicao.bottom - 8),
-                3
-            )
-
-            pygame.draw.circle(
-                tela,
-                (235, 190, 70),
-                (posicao.right - 22, posicao.centery),
-                6
-            )
-
-            pygame.draw.circle(
-                tela,
-                (255, 225, 130),
-                (posicao.right - 24, posicao.centery - 2),
-                2
-            )
-
-            pygame.draw.rect(
-                tela,
-                (55, 35, 25),
-                posicao,
-                3,
-                border_radius=5
-            )
-
-            if self.portas_abertas[indice]:
-                texto = "ABERTA"
-                cortexto = (100, 255, 130)
-
-            elif indice == self.etapa and not self.resolvido:
-                texto = "OBJETIVO"
-                cortexto = (255, 220, 90)
-
-            else:
-                texto = "BLOQUEADA"
-                cortexto = (255, 255, 255)
-
-            imagem = self.fontepequena.render(texto, True, cortexto)
-            tela.blit(
-                imagem,
-                imagem.get_rect(midbottom=(posicao.centerx, posicao.top - 12))
-            )
-
-            numero = self.fonte.render(str(indice + 1), True, (255, 255, 255))
-            tela.blit(
-                numero,
-                numero.get_rect(center=(posicao.centerx, posicao.top - 35))
-            )
-
-    def desenhar_portal(self, tela, camerax):
-        posicao = self.portal.move(-camerax, 0)
-
-        largura = posicao.width + 50
-        altura = posicao.height + 50
-
-        brilho = pygame.Surface((largura, altura), pygame.SRCALPHA)
-        centro = (largura // 2, altura // 2)
-
-        pygame.draw.ellipse(
-            brilho,
-            (40, 70, 255, 45),
-            (5, 5, largura - 10, altura - 10)
-        )
-
-        pygame.draw.ellipse(
-            brilho,
-            (80, 130, 255, 100),
-            (15, 15, largura - 30, altura - 30),
-            8
-        )
-
-        pygame.draw.ellipse(
-            brilho,
-            (130, 70, 255, 180),
-            (25, 25, largura - 50, altura - 50),
-            7
-        )
-
-        pygame.draw.ellipse(
-            brilho,
-            (15, 15, 65, 245),
-            (34, 34, largura - 68, altura - 68)
-        )
-
-        pygame.draw.ellipse(
-            brilho,
-            (40, 120, 255, 220),
-            (43, 43, largura - 86, altura - 86),
-            5
-        )
-
-        pygame.draw.arc(
-            brilho,
-            (120, 220, 255, 230),
-            (35, 45, largura - 70, altura - 90),
-            0.5,
-            4.8,
-            5
-        )
-
-        pygame.draw.arc(
-            brilho,
-            (210, 120, 255, 230),
-            (45, 35, largura - 90, altura - 70),
-            2.0,
-            5.8,
-            5
-        )
-
-        pygame.draw.circle(
-            brilho,
-            (190, 230, 255, 220),
-            (centro[0] - 22, centro[1] - 35),
-            5
-        )
-
-        pygame.draw.circle(
-            brilho,
-            (170, 130, 255, 220),
-            (centro[0] + 25, centro[1] + 30),
-            6
-        )
-
-        tela.blit(brilho, (posicao.centerx - largura // 2, posicao.centery - altura // 2))
-
-        pygame.draw.ellipse(
-            tela,
-            (35, 45, 100),
-            posicao,
-            5
-        )
-
+    def desenhar(self,tela,camerax):
+        c=round(camerax)
+        self.desenharceu(tela,c)
+        for r in self.pisos:
+            rr=r.move(-c,0)
+            pygame.draw.rect(tela,(67,56,66),rr,border_radius=3 if r.height<30 else 0)
+            pygame.draw.rect(tela,(131,157,137),(rr.x,rr.y,rr.width,6))
+        # Pequeno corredor de manutenção abaixo do caminho principal.
+        pygame.draw.rect(tela,(52,40,54),(1530-c,540,210,80),border_radius=5)
+        rr=self.manutencao.move(-c,0)
+        pygame.draw.rect(tela,(82,72,80),rr,border_radius=3)
+        pygame.draw.rect(tela,(132,119,123),(rr.x,rr.y,rr.width,5))
+        for plat in self.mecanismos:
+            rr=plat.rect.move(-c,0)
+            pygame.draw.rect(tela,(52,76,91),rr,border_radius=4)
+            pygame.draw.rect(tela,(117,192,164),(rr.x,rr.y,rr.width,5),border_radius=3)
+            for x in range(rr.x+12,rr.right-6,25):pygame.draw.line(tela,(70,100,111),(x,rr.y+10),(x+10,rr.y+10),2)
+        for i,(x,y,_) in enumerate(self.grupos):
+            h=self.altura_espinho(i)
+            pygame.draw.rect(tela,(40,34,45),(x-4-c,y-4,118,9),border_radius=3)
+            pygame.draw.line(tela,(121,107,116),(x-c,y-3),(x+110-c,y-3),2)
+            if h:
+                clip=tela.get_clip();tela.set_clip(pygame.Rect(x-c,y-h,110,h).clip(clip))
+                tela.blit(self.espinho_im,(x-c,y-h));tela.set_clip(clip)
+        # Componente de manutenção discreto; o efeito só indica a interação de perto.
+        rr=self.nucleo.move(-c,0)
+        pygame.draw.rect(tela,(84,73,82),rr,border_radius=2)
+        pygame.draw.rect(tela,(124,110,118),rr,2,border_radius=2)
+        pygame.draw.line(tela,(145,124,134),(rr.x+6,rr.y+10),(rr.right-6,rr.y+10),2)
+        pygame.draw.circle(tela,(136,99,126) if self.nucleo_ativo else (85,143,121),(rr.centerx,rr.y+21),3)
+        tela.blit(self.portal_im,self.portal_im.get_rect(midbottom=(2980-c,420)))
+        pygame.draw.ellipse(tela,(161,100,179) if self.nucleo_ativo else (113,216,171),
+                            (2920-c,220,120,200),2)
+        imagem = self.professor.imagens['livre' if self.professor.resgatado else 'amarrado']
+        tela.blit(imagem,imagem.get_rect(midbottom=(3390-c,420)))
+        # A saída só aparece após o resgate, além do portal que repete o percurso.
         if self.portaaberta():
-            texto = "PORTAL LIBERADO"
-            cor = (120, 255, 190)
-        else:
-            texto = "PORTAL BLOQUEADO"
-            cor = (255, 210, 100)
+            tela.blit(self.portal_im,self.portal_im.get_rect(midbottom=(3550-c,420)))
 
-        imagem = self.fontepequena.render(texto, True, cor)
-        tela.blit(
-            imagem,
-            imagem.get_rect(midbottom=(posicao.centerx, posicao.top - 12))
-        )
 
-    def desenhar_objetivo(self, tela):
-        texto = "RESGATE O PROFESSOR E ACABE COM O LOOP INFINITO!"
-
-        imagem = self.fonte.render(texto, True, (255, 255, 255))
-
-        fundo = pygame.Rect(
-            0,
-            0,
-            imagem.get_width() + 30,
-            imagem.get_height() + 18
-        )
-
-        fundo.midtop = (tela.get_width() // 2, 84)
-
-        pygame.draw.rect(tela, (30, 30, 50), fundo, border_radius=8)
-        tela.blit(imagem, imagem.get_rect(center=fundo.center))
-
-    def desenhar_painel(self, tela):
-        camada = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
-        camada.fill((0, 0, 0, 150))
-        tela.blit(camada, (0, 0))
-
-        painel = pygame.Rect(0, 0, 900, 500)
-        painel.center = (tela.get_width() // 2, tela.get_height() // 2)
-
-        pygame.draw.rect(tela, (30, 32, 52), painel, border_radius=16)
-        pygame.draw.rect(tela, (220, 180, 75), painel, 4, border_radius=16)
-
-        perguntaatual = self.perguntas[self.etapa]
-
-        titulo = self.fontetitulo.render(
-            "DESAFIO DA PORTA " + str(self.etapa + 1),
-            True,
-            (255, 215, 100)
-        )
-
-        tela.blit(
-            titulo,
-            titulo.get_rect(midtop=(painel.centerx, painel.top + 20))
-        )
-
-        y = painel.top + 85
-
-        y = self.desenhar_texto_quebrado(
-            tela,
-            perguntaatual["pergunta"],
-            self.fonte,
-            (255, 255, 255),
-            painel.left + 35,
-            y,
-            painel.width - 70,
-            7
-        )
-
-        y += 18
-
-        for indice, opcao in enumerate(perguntaatual["opcoes"]):
-            texto = str(indice + 1) + ") " + opcao
-
-            y = self.desenhar_texto_quebrado(
-                tela,
-                texto,
-                self.fonte,
-                (220, 220, 235),
-                painel.left + 45,
-                y,
-                painel.width - 90
-            )
-
-            y += 9
-
-        instrucoes = "Pressione 1, 2 ou 3 para responder."
-
-        imagem = self.fontepequena.render(
-            instrucoes,
-            True,
-            (255, 215, 100)
-        )
-
-        tela.blit(
-            imagem,
-            imagem.get_rect(midbottom=(painel.centerx, painel.bottom - 20))
-        )
-
-    def desenhar(self, tela, camerax, rect_aluno, aviso):
-        self.desenharceu(tela, camerax)
-        self.desenhar_portas(tela, camerax)
-        self.desenhar_portal(tela, camerax)
-        self.professor.desenhar(tela, camerax, rect_aluno, aviso)
-        self.desenhar_objetivo(tela)
-
-        if self.painel_aberto:
-            self.desenhar_painel(tela)
+# Compatibilidade com demonstrações que reutilizam o background original.
+fasedois = FaseDois

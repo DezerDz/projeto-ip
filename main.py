@@ -14,9 +14,13 @@ def resetar_partida_completa():
 
 def reiniciar_fase_atual(partida):
     fase = partida.fase_atual
-    vidasatuais = partida.vidas
+    vidasatuais = partida.fase3.vidas if fase == 3 else partida.vidas
     quantidadesatuais = partida.colecao.quantidades.copy()
 
+    # Ao reiniciar a fase, mantém apenas as anotações das etapas anteriores.
+    anteriores = {1: set(), 2: {"condicionais"}, 3: {"condicionais", "loops"}}[fase]
+    quantidadesatuais = {tipo: quantidade if tipo in anteriores else 0
+                         for tipo, quantidade in quantidadesatuais.items()}
     partida.reiniciar()
     partida.vidas = vidasatuais
     partida.colecao.quantidades.update(quantidadesatuais)
@@ -65,15 +69,6 @@ def main():
 
                     elif evento.key == pygame.K_ESCAPE:
                         rodando = False
-
-                    elif partida.fase_atual == 2 and partida.fase2.painel_aberto:
-                        partida.fase2.tratar_tecla(evento.key)
-
-                        if partida.fase2.retorno_inicio:
-                            partida.reposicionar_aluno(
-                                (partida.fase2.iniciox, partida.fase2.inicioy)
-                            )
-                            partida.fase2.retorno_inicio = False
 
                     else:
                         partida.tratar_tecla(evento.key)
@@ -127,18 +122,8 @@ def main():
             )
 
         elif estado == "jogando":
-            if partida.fase_atual == 2 and partida.fase2.painel_aberto:
-                partida.desenhar(tela)
-
-            else:
-                partida.atualizar(dt)
-
-                if partida.fase_atual == 2:
-                    partida.fase2.verificar_proximidade(
-                        partida.aluno.get_rect()
-                    )
-
-                partida.desenhar(tela)
+            partida.atualizar(dt)
+            partida.desenhar(tela)
 
         elif estado == "pausado":
             partida.desenhar(tela)
