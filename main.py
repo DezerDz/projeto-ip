@@ -58,6 +58,7 @@ def main():
                         if not jogoemandamento:
                             partida = resetar_partida_completa()
                             jogoemandamento = True
+                        sons.tocar("interface")
                         estado = "jogando"
 
                     elif evento.key == pygame.K_ESCAPE:
@@ -65,6 +66,7 @@ def main():
 
                 elif estado == "jogando":
                     if evento.key == pygame.K_p:
+                        sons.tocar("interface")
                         estado = "pausado"
 
                     elif evento.key == pygame.K_ESCAPE:
@@ -75,10 +77,12 @@ def main():
 
                 elif estado == "pausado":
                     if evento.key == pygame.K_p:
+                        sons.tocar("interface")
                         estado = "jogando"
 
                     elif evento.key == pygame.K_r:
                         reiniciar_fase_atual(partida)
+                        sons.tocar("interface")
                         estado = "jogando"
 
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
@@ -88,11 +92,13 @@ def main():
                     acao = ui_menu_pause.tratar_clique_menu(pos_clique)
 
                     if acao == "continuar":
+                        sons.tocar("interface")
                         estado = "jogando"
 
                     elif acao == "jogar":
                         partida = resetar_partida_completa()
                         jogoemandamento = True
+                        sons.tocar("interface")
                         estado = "jogando"
 
                     elif acao == "sair":
@@ -102,13 +108,16 @@ def main():
                     acao = ui_menu_pause.tratar_clique_pause(pos_clique)
 
                     if acao == "continuar":
+                        sons.tocar("interface")
                         estado = "jogando"
 
                     elif acao == "reiniciar":
                         reiniciar_fase_atual(partida)
+                        sons.tocar("interface")
                         estado = "jogando"
 
                     elif acao == "menu":
+                        sons.tocar("interface")
                         estado = "menu"
 
         if not rodando:

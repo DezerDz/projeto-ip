@@ -123,6 +123,7 @@ class Fase3:
             self.plataforma.target = (880, 620)
         else:
             self.plataforma.target = self.plataforma.end
+        sons.tocar("mecanismo")
         self.log.append("plataforma")
         return True
 
@@ -132,6 +133,7 @@ class Fase3:
             return False
         plataforma.target = (plataforma.start if plataforma.target == plataforma.end
                               else plataforma.end)
+        sons.tocar("mecanismo")
         self.log.append("plataforma_extra")
         return True
 
@@ -139,6 +141,7 @@ class Fase3:
         if elevador.moving:
             return False
         elevador.target = (elevador.start if elevador.target == elevador.end else elevador.end)
+        sons.tocar("mecanismo")
         return True
 
     def perto_elevador(self, elevador):
@@ -150,6 +153,7 @@ class Fase3:
     def ativar_elevador(self):
         if not {"condicionais", "loops"} <= self.anotacoes:
             self.avisar("Faltam anotações: resgate os dois professores primeiro.")
+            sons.tocar("erro")
             self.log.append("elevador_bloqueado")
             return False
         if not self.acionar_elevador(self.elevador):
@@ -164,12 +168,14 @@ class Fase3:
             self.avisar("Complete as duas fases anteriores.")
             return False
         self.anotacoes.add("funcoes")
+        sons.tocar("coleta")
         self.log.append("coleta")
         self.abrir_passagem()
         return True
 
     def abrir_passagem(self):
         self.passagem_aberta = True
+        sons.tocar("passagem")
         self.log.append("parede")
 
     @property
@@ -202,6 +208,7 @@ class Fase3:
 
     def perder_vida(self):
         self.vidas -= 1
+        sons.tocar("morreu")
         self.log.append("queda")
         if self.vidas <= 0:
             self.estado = "derrota"
@@ -229,6 +236,7 @@ class Fase3:
             return
         if self.estado == "arena" and pygame.K_e in keys:
             self.estado = "combate"
+            sons.tocar("ataque")
             self.aluno.x, self.aluno.y = 3960, 340
             self.aluno.no_chao = True
             self.aluno.sprite_atual = "parado"
@@ -255,6 +263,7 @@ class Fase3:
                     if acerto is not None:
                         sons.tocar("acerto" if acerto else "erro")
                     if acerto is False:
+                        sons.tocar("ataque")
                         self.vidas = max(0, self.vidas - 1)
 
                     if acerto is not None:
@@ -452,6 +461,7 @@ def main():
     parser.add_argument("--sem-anotacoes",action="store_true",help="Testa bloqueio do elevador")
     args=parser.parse_args()
     pygame.init()
+    sons.carregar()
     tela=pygame.display.set_mode((WIDTH,HEIGHT))
     pygame.display.set_caption("Projeto IP • Fase 3")
     clock=pygame.time.Clock()
