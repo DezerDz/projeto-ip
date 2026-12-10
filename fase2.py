@@ -1,4 +1,3 @@
-
 import pygame
 
 from professor import Professor
@@ -37,7 +36,6 @@ class fasedois:
                     "4 vezes, terminando com contador igual a 5"
                 ],
                 "resposta": 2,
-                "explicacao": "O contador comeca em 1. O while executa quando ele vale 1, 2, 3 e 4. Depois da quarta execucao, contador passa a valer 5. Como 5 <= 4 e falso, o ciclo termina."
             },
             {
                 "pergunta": "Analise o trecho:\n\n"
@@ -51,7 +49,6 @@ class fasedois:
                     "4 vezes, terminando em 0"
                 ],
                 "resposta": 1,
-                "explicacao": "O numero comeca em 10. A cada repeticao, diminui 3: passa por 10, 7, 4 e 1. O bloco executa quatro vezes. Depois, numero passa a valer -2. Como -2 > 0 e falso, o ciclo termina."
             },
             {
                 "pergunta": "Um programa precisa receber numeros ate que o usuario digite 0.\n\n"
@@ -70,7 +67,6 @@ class fasedois:
                     "    numero = int(input())"
                 ],
                 "resposta": 1,
-                "explicacao": "Primeiro, o programa recebe um numero. Depois, o while continua pedindo novos valores enquanto numero for diferente de zero. Quando o usuario digita 0, a condicao se torna falsa e o ciclo termina."
             }
         ]
 
@@ -458,10 +454,7 @@ class fasedois:
         )
 
     def desenhar_objetivo(self, tela):
-        if self.resolvido:
-            texto = "Resgate o professor e encontre o portal."
-        else:
-            texto = "Objetivo: responda a pergunta da porta " + str(self.etapa + 1)
+        texto = "RESGATE O PROFESSOR E ACABE COM O LOOP INFINITO!"
 
         imagem = self.fonte.render(texto, True, (255, 255, 255))
 
