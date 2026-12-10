@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pygame
 
+import sons
+
 COR_ROUPA = (109, 53, 140)
 COR_PELE = (241, 194, 150)
 
@@ -31,6 +33,7 @@ class Professor:
 
         colecao.adicionar(self.tipo_item)
         self.resgatado = True
+        sons.tocar("resgate")
 
     def desenhar(self, tela, camerax, rect_aluno, aviso_resgate):
         rect = self.rect.move(-camerax, 0)

@@ -8,6 +8,7 @@ from fase1 import FaseUm
 from fase2 import fasedois
 from fase3_jogavel import Fase3
 from interface import Interface
+import sons
 
 
 class Partida:
@@ -92,6 +93,7 @@ class Partida:
 
     def perder_vida(self):
         self.vidas -= 1
+        sons.tocar("morreu")
         inicio = self.fase1.inicio if self.fase_atual == 1 else (self.fase2.iniciox, self.fase2.inicioy)
         self.reposicionar_aluno(inicio)
         if self.vidas == 0:
@@ -99,11 +101,13 @@ class Partida:
             self.interface.encerrar_fase()
 
     def entrar_fase2(self):
+        sons.tocar("portal")
         self.fase_atual = 2
         self.reposicionar_aluno((self.fase2.iniciox, self.fase2.inicioy))
         self.interface.iniciar_fase()
 
     def entrar_fase3(self):
+        sons.tocar("portal")
         anotacoes = [tipo for tipo, quantidade in self.colecao.quantidades.items() if quantidade > 0]
         self.fase3 = Fase3(anotacoes, self.vidas)
         self.fase_atual = 3

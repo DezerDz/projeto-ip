@@ -42,10 +42,15 @@ def passar(quadros, direita=False):
     andando["direita"] = False
 
 
-def escolher_placa(correta):
-    placa = [p for p in partida.fase2.placas if p["correto"] == correta][0]
-    ir_para(placa["rect"].centerx, placa["rect"].bottom)
-    apertar(pygame.K_e)
+def responder_portas():
+    fase2 = partida.fase2
+    for _ in range(3):
+        ir_para(fase2.portas[fase2.etapa].centerx, 620)
+        fase2.verificar_proximidade(partida.aluno.get_rect())
+        assert fase2.painel_aberto
+        indice = fase2.perguntas[fase2.etapa]["resposta"]
+        fase2.tratar_tecla([pygame.K_1, pygame.K_2, pygame.K_3][indice])
+    assert fase2.resolvido
 
 
 # fase 1: perde uma vida caindo, resgata o professor e entra no portal
@@ -61,9 +66,8 @@ ir_para(partida.fase1.portal.rect.centerx, 620)
 partida.atualizar(DT)
 assert partida.fase_atual == 2
 
-# fase 2: placas certas, resgata o professor 2 e entra na porta
-for _ in range(3):
-    escolher_placa(True)
+# fase 2: responde as 3 portas, resgata o professor 2 e entra na porta
+responder_portas()
 ir_para(partida.fase2.professor.rect.centerx, 620)
 apertar(pygame.K_e)
 assert partida.colecao.quantidades["loops"] == 1

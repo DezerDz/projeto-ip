@@ -1,5 +1,7 @@
 import pygame
 
+import sons
+
 from professor import Professor
 
 
@@ -133,6 +135,7 @@ class fasedois:
         perguntaatual = self.perguntas[self.etapa]
 
         if escolha == perguntaatual["resposta"]:
+            sons.tocar("acerto")
             self.resposta_correta = True
             self.portas_abertas[self.etapa] = True
             self.etapa += 1
@@ -146,6 +149,7 @@ class fasedois:
 
         else:
             self.resposta_correta = False
+            sons.tocar("erro")
             self.mensagem = "Resposta incorreta! Voce voltou ao inicio."
             self.painel_aberto = False
             self.retorno_inicio = True
