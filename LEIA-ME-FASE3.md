@@ -9,7 +9,7 @@ Extraia todo o ZIP, abra um terminal nessa pasta e execute:
 
 ```sh
 python -m pip install -r requirements.txt
-python fase3_jogavel.py
+python fase3.py
 ```
 
 No Windows, caso python não funcione, use py no lugar.
@@ -39,7 +39,7 @@ O teste independente começa com as notas de condicionais e loops, simulando
 a conclusão das fases 1 e 2. Para testar o bloqueio:
 
 ```sh
-python fase3_jogavel.py --sem-anotacoes
+python fase3.py --sem-anotacoes
 ```
 
 Ao integrar com o restante do jogo, passe o inventário real para
@@ -108,7 +108,7 @@ Use Python 3.12 com Pygame 2.6.1. No PowerShell dentro desta pasta:
 py install 3.12
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
-.\.venv\Scripts\python.exe fase3_jogavel.py
+.\.venv\Scripts\python.exe fase3.py
 ```
 
 ## Ajustes de estrutura e recursos

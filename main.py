@@ -1,7 +1,7 @@
 
 import pygame
 
-from menu_pause import MenuPause
+from menus import MenuPause
 from partida import Partida
 import sons
 

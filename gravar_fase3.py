@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import pygame
 pygame.init()
-from fase3_jogavel import Fase3, WIDTH, HEIGHT, DT
+from fase3 import Fase3, WIDTH, HEIGHT, DT
 
 tela=pygame.display.set_mode((WIDTH,HEIGHT))
 f=Fase3(("condicionais","loops"))

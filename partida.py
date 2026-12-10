@@ -3,10 +3,10 @@ import pygame
 
 from aluno import Aluno
 from cenario import Cenario
-from colecao import Colecao
+from inventario import Colecao
 from fase1 import FaseUm
 from fase2 import fasedois
-from fase3_jogavel import Fase3
+from fase3 import Fase3
 from interface import Interface
 import sons
 

@@ -4,7 +4,7 @@ os.environ["SDL_AUDIODRIVER"]="dummy"
 import pygame
 pygame.init()
 pygame.display.set_mode((1280,720))
-from fase3_jogavel import Fase3, DT
+from fase3 import Fase3, DT
 
 def tests():
     f=Fase3()
