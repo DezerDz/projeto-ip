@@ -112,7 +112,7 @@ class Interface:
     def desenhar_controles(self, tela):
         if not self.controles_abertos:
             return
-        painel = pygame.Rect(0, 0, 460, 132)
+        painel = pygame.Rect(0, 0, 460, 170)
         painel.midbottom = (tela.get_width() // 2, tela.get_height() - 20)
         pygame.draw.rect(tela, FUNDO, painel, border_radius=8)
         self.texto(tela, "A / D", 14, (painel.x + 18, painel.y + 19), DOURADO)
@@ -121,6 +121,8 @@ class Interface:
         self.texto(tela, "Pular", 12, (painel.x + 140, painel.y + 58))
         self.texto(tela, "E", 14, (painel.x + 18, painel.y + 95), DOURADO)
         self.texto(tela, "Interagir", 12, (painel.x + 140, painel.y + 96))
+        self.texto(tela, "P", 14, (painel.x + 18, painel.y + 133), DOURADO)
+        self.texto(tela, "Pausar / Retomar", 12, (painel.x + 140, painel.y + 134))
 
     def desenhar_recompensa(self, tela, colecao):
         if self.inicio_recompensa is None:
