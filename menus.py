@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pygame
 
 FUNDO_TOPO = (15, 20, 34)
@@ -26,6 +28,12 @@ class MenuPause:
         self.fonte_botao = pygame.font.Font(None, 34)
         self.fonte_hud = pygame.font.Font(None, 26)
 
+        caminho = Path(__file__).resolve().parent / 'assets/sprites/telas/inicio.jpg'
+        imagem = pygame.image.load(str(caminho)).convert()
+        self.arte_inicio = pygame.transform.smoothscale(imagem, (largura, altura))
+        self.controles_abertos = False
+        self.botao_voltar_controles = pygame.Rect(0, 0, 220, 48)
+        self.botao_voltar_controles.center = (largura//2, altura//2+190)
         self.botoes_menu = {}
         self.botoes_pause = {}
 
@@ -76,67 +84,59 @@ class MenuPause:
         tela.blit(label, label.get_rect(center=rect.center))
         return rect
 
+    def _area_arte(self, x, y, largura, altura):
+        # Coordenadas dos botões impressos na arte, escaladas junto com a imagem.
+        return pygame.Rect(round(x*self.largura/1672), round(y*self.altura/941),
+                           round(largura*self.largura/1672), round(altura*self.altura/941))
+
     def desenhar_menu(self, tela, jogo_em_andamento=False, fase_atual=1):
-        self._desenhar_fundo_estetico(tela)
-
-        titulo = self.fonte_titulo.render("PROJETO IP", True, TEXTO_BRANCO)
-        tela.blit(titulo, titulo.get_rect(center=(self.largura // 2, 185)))
-
-        subtitulo = self.fonte_subtitulo.render(
-            "Aventura em Fases  •  Salvem os professores", True, TEXTO_SUAVE
-        )
-        tela.blit(subtitulo, subtitulo.get_rect(center=(self.largura // 2, 235)))
-
-        cartao = pygame.Rect(0, 0, 440, 290 if jogo_em_andamento else 220)
-        cartao.center = (self.largura // 2, 395 if jogo_em_andamento else 370)
-        superficie_cartao = pygame.Surface(cartao.size, pygame.SRCALPHA)
-        pygame.draw.rect(
-            superficie_cartao, CARTAO_FUNDO, superficie_cartao.get_rect(), border_radius=16
-        )
-        pygame.draw.rect(
-            superficie_cartao,
-            CARTAO_BORDA,
-            superficie_cartao.get_rect(),
-            width=2,
-            border_radius=16,
-        )
-        tela.blit(superficie_cartao, cartao.topleft)
-
-        botoes = {}
-        y_atual = cartao.top + 62
-
+        tela.blit(self.arte_inicio, (0, 0))
+        self.botoes_menu = {
+            'jogar': self._area_arte(98, 427, 392, 108),
+            'controles': self._area_arte(98, 560, 392, 109),
+            'sair': self._area_arte(98, 694, 392, 108),
+        }
         if jogo_em_andamento:
-            botoes["continuar"] = self._desenhar_botao(
-                tela,
-                f"Continuar (Fase {fase_atual})",
-                self.largura // 2,
-                y_atual,
-                340,
-                52,
-                TEXTO_DESTAQUE,
-            )
-            y_atual += 72
-            botoes["jogar"] = self._desenhar_botao(
-                tela, "Novo Jogo", self.largura // 2, y_atual, 340, 52, TEXTO_BRANCO
-            )
-            y_atual += 72
+            rect = self._area_arte(98, 823, 392, 70)
+            pygame.draw.rect(tela, (76, 47, 80), rect, border_radius=22)
+            pygame.draw.rect(tela, (38, 24, 40), rect, 3, border_radius=22)
+            texto = self.fonte_subtitulo.render('CONTINUAR', True, (255, 238, 199))
+            tela.blit(texto, texto.get_rect(center=rect.center))
+            self.botoes_menu['continuar'] = rect
+        if self.controles_abertos:
+            self.desenhar_controles_menu(tela)
         else:
-            botoes["jogar"] = self._desenhar_botao(
-                tela, "Jogar", self.largura // 2, y_atual, 300, 56, TEXTO_DESTAQUE
-            )
-            y_atual += 78
+            for rect in self.botoes_menu.values():
+                if rect.collidepoint(pygame.mouse.get_pos()):
+                    pygame.draw.rect(tela, (255, 232, 175), rect.inflate(-7,-7),
+                                     3, border_radius=25)
+        return self.botoes_menu
 
-        botoes["sair"] = self._desenhar_botao(
-            tela, "Sair", self.largura // 2, y_atual, 300, 54, TEXTO_SUAVE
-        )
-
-        dica = self.fonte_hud.render(
-            "Clique nos botões ou use ENTER para jogar", True, TEXTO_SUAVE
-        )
-        tela.blit(dica, dica.get_rect(center=(self.largura // 2, self.altura - 42)))
-
-        self.botoes_menu = botoes
-        return botoes
+    def desenhar_controles_menu(self, tela):
+        sombra = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
+        sombra.fill((20, 12, 29, 200))
+        tela.blit(sombra, (0, 0))
+        painel = pygame.Rect(0, 0, 680, 510)
+        painel.center = (self.largura//2, self.altura//2)
+        pygame.draw.rect(tela, (66, 43, 71), painel, border_radius=20)
+        pygame.draw.rect(tela, (232, 207, 169), painel, 2, border_radius=20)
+        titulo = self.fonte_titulo.render('CONTROLES', True, (255, 238, 199))
+        tela.blit(titulo, titulo.get_rect(midtop=(painel.centerx,painel.top+28)))
+        linhas = [('A / D ou setas', 'Mover'), ('Espaço / W / seta acima', 'Pular'),
+                  ('E', 'Interagir e iniciar o combate'), ('H', 'Mostrar controles na fase'),
+                  ('P', 'Pausar ou continuar'), ('1 / 2 / 3', 'Responder no combate'),
+                  ('Tab', 'Abrir ou fechar a pista'), ('Enter', 'Continuar após a resposta')]
+        for indice, (tecla, acao) in enumerate(linhas):
+            y = painel.top+110+indice*32
+            texto = self.fonte_hud.render(tecla, True, (255, 224, 159))
+            tela.blit(texto, (painel.x+30,y))
+            texto = self.fonte_hud.render(acao, True, (245, 236, 229))
+            tela.blit(texto, (painel.x+300,y))
+        r = self.botao_voltar_controles
+        pygame.draw.rect(tela, (100, 65, 105), r, border_radius=14)
+        pygame.draw.rect(tela, (232, 207, 169), r, 2, border_radius=14)
+        texto = self.fonte_botao.render('VOLTAR', True, (255, 238, 199))
+        tela.blit(texto, texto.get_rect(center=r.center))
 
     def desenhar_pause(self, tela, fase_atual=1):
         sobreposicao = pygame.Surface((self.largura, self.altura), pygame.SRCALPHA)
@@ -197,14 +197,11 @@ class MenuPause:
         return botoes
 
     def tratar_clique_menu(self, pos_clique):
-        if self.botoes_menu.get("continuar") and self.botoes_menu["continuar"].collidepoint(
-            pos_clique
-        ):
-            return "continuar"
-        if self.botoes_menu.get("jogar") and self.botoes_menu["jogar"].collidepoint(pos_clique):
-            return "jogar"
-        if self.botoes_menu.get("sair") and self.botoes_menu["sair"].collidepoint(pos_clique):
-            return "sair"
+        if self.controles_abertos:
+            return 'fechar_controles' if self.botao_voltar_controles.collidepoint(pos_clique) else None
+        for acao, rect in self.botoes_menu.items():
+            if rect.collidepoint(pos_clique):
+                return acao
         return None
 
     def tratar_clique_pause(self, pos_clique):

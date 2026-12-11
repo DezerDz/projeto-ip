@@ -35,7 +35,7 @@ def main():
     pygame.init()
     sons.carregar()
     tela = pygame.display.set_mode((LARGURA, ALTURA))
-    pygame.display.set_caption("Projeto IP")
+    pygame.display.set_caption("Dikástofre")
     relogio = pygame.time.Clock()
 
     partida = Partida(LARGURA, ALTURA)
@@ -54,7 +54,14 @@ def main():
 
             elif evento.type == pygame.KEYDOWN:
                 if estado == "menu":
-                    if evento.key == pygame.K_RETURN:
+                    if ui_menu_pause.controles_abertos:
+                        if evento.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_h):
+                            ui_menu_pause.controles_abertos = False
+                            sons.tocar("interface")
+                    elif evento.key == pygame.K_h:
+                        ui_menu_pause.controles_abertos = True
+                        sons.tocar("interface")
+                    elif evento.key == pygame.K_RETURN:
                         if not jogoemandamento:
                             partida = resetar_partida_completa()
                             jogoemandamento = True
@@ -91,7 +98,10 @@ def main():
                 if estado == "menu":
                     acao = ui_menu_pause.tratar_clique_menu(pos_clique)
 
-                    if acao == "continuar":
+                    if acao in ("controles", "fechar_controles"):
+                        ui_menu_pause.controles_abertos = acao == "controles"
+                        sons.tocar("interface")
+                    elif acao == "continuar":
                         sons.tocar("interface")
                         estado = "jogando"
 
