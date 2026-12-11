@@ -128,7 +128,7 @@ class Partida:
                 self.interface.encerrar_fase()
         elif evento == 'loop':
             self.reposicionar_aluno((self.fase2.iniciox,self.fase2.inicioy))
-        elif evento == 'saida':
+        elif evento == 'saida' and self.colecao.quantidades['loops'] > 0:
             self.entrar_fase3()
             return
         self.cenario.atualizarcamera(self.aluno.get_rect())

@@ -26,9 +26,16 @@ class PlataformaCiclica:
 
 class FaseDois:
     def __init__(self):
-        imagem = pygame.image.load(str(BASE / 'assets/sprites/cenario/portal.png')).convert_alpha()
-        imagem = imagem.subsurface(imagem.get_bounding_rect(min_alpha=100))
-        self.portal_im = pygame.transform.smoothscale(imagem, (110, 190))
+        originais = {
+            aberto: pygame.image.load(str(BASE / 'assets/sprites/cenario' / arquivo)).convert_alpha()
+            for aberto, arquivo in ((True, 'portal.png'), (False, 'portal_fechado.png'))
+        }
+        recorte = originais[True].get_bounding_rect(min_alpha=100)
+        recorte.union_ip(originais[False].get_bounding_rect(min_alpha=100))
+        self.portais = {
+            aberto: pygame.transform.smoothscale(imagem.subsurface(recorte), (110, 190))
+            for aberto, imagem in originais.items()
+        }
         imagem = pygame.image.load(str(BASE / 'assets/sprites/obstaculos/espinhos.png')).convert_alpha()
         self.espinho_im = pygame.transform.smoothscale(imagem, (110, 34))
         self.mascara_espinho = pygame.mask.from_surface(self.espinho_im, 127)
@@ -56,6 +63,10 @@ class FaseDois:
         self.porta = pygame.Rect(3500,276,100,144)
 
     @property
+    def portal_im(self):
+        return self.portais[self.nucleo_ativo]
+
+    @property
     def superficies(self):
         return self.pisos + [self.manutencao] + [p.rect for p in self.mecanismos]
 
@@ -67,7 +78,7 @@ class FaseDois:
         return False
 
     def portaaberta(self):
-        return self.passou_portal and self.professor.resgatado
+        return not self.nucleo_ativo and self.passou_portal and self.professor.resgatado
 
     def atualizar(self, dt, aluno):
         self.tempo += dt
@@ -222,9 +233,6 @@ class FaseDois:
                             (2920-c,220,120,200),2)
         imagem = self.professor.imagens['livre' if self.professor.resgatado else 'amarrado']
         tela.blit(imagem,imagem.get_rect(midbottom=(3390-c,420)))
-        # A saída só aparece após o resgate, além do portal que repete o percurso.
-        if self.portaaberta():
-            tela.blit(self.portal_im,self.portal_im.get_rect(midbottom=(3550-c,420)))
 
 
 # Compatibilidade com demonstrações que reutilizam o background original.
